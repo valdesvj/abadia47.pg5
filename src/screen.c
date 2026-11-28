@@ -62,15 +62,19 @@ static void make_greys(void) {
     for (int a = 0; a < 4; a++)
       for (int b = a + 1; b < 4; b++)
         if (cpc_luma(cpc_palette[order[b]]) > cpc_luma(cpc_palette[order[a]])) { int t = order[a]; order[a] = order[b]; order[b] = t; }
-    int prev = -1;
-    for (int k = 0; k < 4; k++) {               /* at least one step darker than the last, room left for the rest */
-      int l = level[order[k]];
-      if (l <= prev) l = prev + 1;
-      if (l > 4 - (3 - k)) l = 4 - (3 - k);
-      if (cpc_palette[order[k]] == cpc_palette[order[0]] && k) l = level[order[0]];   /* the same colour: same grey */
-      level[order[k]] = (uint8_t)l;
-      prev = l;
-    }
+    /* the lightest white, the darkest black, the two between them two greys in their order (dots 1-3) */
+    int l1 = level[order[1]], l2 = level[order[2]];
+    if (l1 < 1) l1 = 1;
+    if (l1 > 2) l1 = 2;
+    if (l2 <= l1) l2 = l1 + 1;
+    if (l2 > 3) l2 = 3;
+    int same01 = cpc_palette[order[0]] == cpc_palette[order[1]];
+    level[order[0]] = 0;
+    level[order[1]] = (uint8_t)(same01 ? 0 : l1);
+    level[order[2]] = (uint8_t)l2;
+    level[order[3]] = 4;
+    for (int k = 1; k < 4; k++)                  /* the same colour twice: the same grey */
+      for (int m = 0; m < k; m++) if (cpc_palette[order[k]] == cpc_palette[order[m]]) level[order[k]] = level[order[m]];
   }
   (void)n;
   static const uint8_t bayer[2][2] = { { 0, 2 }, { 3, 1 } };   /* a dot is black when the grey is above it */

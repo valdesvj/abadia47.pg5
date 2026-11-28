@@ -27,7 +27,7 @@ all: $(BUILD_DIR)/ABADIA47.pg5
 
 # ------------------------------------------------------------------ ABADIA47
 TARGET     = ABADIA47
-C_SOURCES  = dmcp/sys/pgm_syscalls.c src/main.c src/dsk.c src/frases.c src/cpc.c src/screen.c
+C_SOURCES  = dmcp/sys/pgm_syscalls.c src/main.c src/dsk.c src/frases.c src/cpc.c src/screen.c src/plat.c src/engine/pergamino.c
 ASM_SOURCES = dmcp/startup_pgm.s
 OBJ_DIR    = $(BUILD_DIR)/obj
 CFLAGS     = -std=gnu11 $(CPUFLAGS) $(C_DEFS) -Idmcp -Isrc -Wall -fdata-sections \
@@ -77,7 +77,7 @@ S = $(BUILD_DIR)/sim
 sim:
 	mkdir -p $(S)
 	gcc -std=gnu11 -O2 -w '-D__packed=__attribute__((__packed__))' '-D__weak=__attribute__((weak))' -DABADIA47_SIM \
-	    -Itest/sim -Isrc -o $(S)/sim test/sim/absim.c src/main.c src/dsk.c src/frases.c src/cpc.c src/screen.c
+	    -Itest/sim -Isrc -Isrc/engine -o $(S)/sim test/sim/absim.c src/main.c src/dsk.c src/frases.c src/cpc.c src/screen.c src/plat.c src/engine/pergamino.c
 
 # the screens: no disk, and (with DSK=) the disk check and two phrases
 shots: sim

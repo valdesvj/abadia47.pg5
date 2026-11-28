@@ -1,0 +1,63 @@
+/*
+ * ABADIA47 - what the engine asks of the calculator: time, the picture, the keys (engine/plat.h).
+ * (C) 2026 Victor Valdes (valdes.vj@gmail.com) - MIT (LICENSE.MIT)
+ *
+ * The keys, as in GB47:
+ *     7 8 9        the digit block is the pad: 8 up (walk), 4 left, 6 right (turn), 5 and 2 down;
+ *     4 5 6        the arrows up and down too
+ *     1 2 3
+ *   ENTER, R/S  button 1 (and skips the manuscript)    x  button 2    SPACE (R/S's neighbour "0") space
+ *   EXIT        leave
+ * The calculator reads two keys at once: a direction and a button.
+ */
+#include <main.h>
+#include <dmcp.h>
+#include "cpc.h"
+#include "screen.h"
+#include "engine/plat.h"
+
+static uint8_t held[IN_N], prev[IN_N];
+
+static void one(int k, uint8_t *h) {
+  switch (k) {
+  case KEY_8: case KEY_UP:              h[IN_UP] = 1; break;
+  case KEY_2: case KEY_5: case KEY_DOWN: h[IN_DOWN] = 1; break;
+  case KEY_4:                           h[IN_LEFT] = 1; break;
+  case KEY_6:                           h[IN_RIGHT] = 1; break;
+  case KEY_ENTER: case KEY_RUN:         h[IN_BUTTON1] = 1; h[IN_SPACE] = 1; break;
+  case KEY_MUL:                         h[IN_BUTTON2] = 1; break;
+  case KEY_0:                           h[IN_SPACE] = 1; break;
+  case KEY_EXIT:                        h[IN_QUIT] = 1; break;
+  default: break;
+  }
+}
+
+void plat_input_update(void) {
+  int k1 = 0, k2 = 0;
+  for (int i = 0; i < IN_N; i++) { prev[i] = held[i]; held[i] = 0; }
+  __sysfn_read_key(&k1, &k2);
+  if (k1 > 0) one(k1, held);
+  if (k2 > 0) one(k2, held);
+  while (key_pop() >= 0) {}                   /* the keys go by read_key; DMCP's queue is emptied */
+}
+
+int plat_held(int in) { return held[in]; }
+int plat_pressed(int in) { return held[in] && !prev[in]; }
+
+int plat_sleep(int ms) {
+  screen_render();
+  uint32_t end = sys_current_ms() + (uint32_t)ms;
+  for (;;) {
+    if (ST(STAT_PGM_END) || ST(STAT_SUSPENDED)) return 1;
+    int k1 = 0, k2 = 0;
+    __sysfn_read_key(&k1, &k2);
+    if (k1 == KEY_EXIT || k2 == KEY_EXIT) return 1;
+    int32_t left = (int32_t)(end - sys_current_ms());
+    if (left <= 0) return 0;
+    sys_delay(left > 10 ? 10 : (uint32_t)left);
+    reset_auto_off();
+  }
+}
+
+void plat_sound(int effect) { (void)effect; }
+void plat_music(int tune) { (void)tune; }

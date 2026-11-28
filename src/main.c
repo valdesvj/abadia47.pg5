@@ -18,6 +18,7 @@
 #include "frases.h"
 #include "cpc.h"
 #include "screen.h"
+#include "engine/pergamino.h"
 
 #define DIR      "/ABADIA47"
 #define DSK_PATH DIR "/ABADIA.DSK"
@@ -133,6 +134,17 @@ static void title(void) {
   wait_for_key_release(-1);
 }
 
+/* the first manuscript, as the game shows it before it starts (BUTTON1/ENTER skips, EXIT leaves) */
+static void manuscript(void) {
+  if (cpc_init() || screen_init()) { strcpy(status, "no memory for the picture"); return; }
+  lcd_clear_buf();
+  lcd_refresh();
+  screen_invalidate();
+  pergamino_muestra(image + 0x4000, manuscrito_inicio(image + 0x4000));
+  wait_for_key_release(-1);
+  while (!key_empty()) key_pop();
+}
+
 static int pick_ok;
 static int pick_cb(const char *fpath, const char *fname, void *data) {
   (void)fname; (void)data;
@@ -162,7 +174,7 @@ static void draw(int ok) {
     text(4, 118, "to the folder ABADIA47 or the root.", 0);
     text(4, 147, "F1: pick a .dsk. The game is not included.", 0);
   }
-  const char *keys[] = { "FILE", ok ? "TITLE" : "", "", "", "", "EXIT" };
+  const char *keys[] = { "FILE", ok ? "TITLE" : "", ok ? "MANUS" : "", "", "", "EXIT" };
   lcd_draw_menu_keys(keys);
   lcd_refresh();
 }
@@ -186,6 +198,7 @@ void program_main(void) {
       ok = pick_ok;
     }
     if (ok && k == KEY_F2) title();
+    if (ok && k == KEY_F3) manuscript();
     if (ok && k == KEY_DOWN) frase = (frase + 1) % FRASES_N;
     if (ok && k == KEY_UP)   frase = (frase + FRASES_N - 1) % FRASES_N;
   }
