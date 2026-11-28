@@ -19,6 +19,7 @@
 #include "cpc.h"
 #include "screen.h"
 #include "engine/pergamino.h"
+#include "engine/generador.h"
 
 #define DIR      "/ABADIA47"
 #define DSK_PATH DIR "/ABADIA.DSK"
@@ -145,6 +146,42 @@ static void manuscript(void) {
   while (!key_empty()) key_pop();
 }
 
+/* the abbey's rooms, built by the C engine from the game's data: UP/DOWN the next room, EXIT back */
+static void rooms(void) {
+  if (cpc_init() || screen_init()) { strcpy(status, "no memory for the picture"); return; }
+  uint8_t *roms = image + 0x4000;
+  gen_init(roms);
+  lcd_clear_buf();
+  lcd_refresh();
+  screen_invalidate();
+  cpc_set_palette(PAL_GAME[PAL_DAY], 4);
+  int n = 0, total = 0;
+  for (int d = 0x1c000; roms[d] && d < 0x20000 && total < 256; d += roms[d]) total++;
+  for (;;) {
+    for (int j = 0; j < CPC_H; j++) for (int i = 0; i < CPC_W; i++) cpc_mode1(i, j, 3);
+    gen_limpia(0);
+    gen_genera(roms + gen_dir_pantalla(n) + 1);
+    gen_dibuja(0);
+    screen_render();
+    char s[40];
+    sprintf(s, "Room %d of %d", n, total);
+    lcd_fill_rect(0, 0, LCD_X, 20, 0);
+    text(4, 0, s, 0);
+    lcd_refresh();
+    int k;
+    for (;;) {
+      if (key_empty()) { sys_timer_start(0, 500); CLR_ST(STAT_RUNNING); sys_sleep(); }
+      if (ST(STAT_PGM_END) || ST(STAT_SUSPENDED)) return;
+      k = key_pop();
+      if (k > 0) break;
+    }
+    if (k == KEY_EXIT) break;
+    if (k == KEY_DOWN || k == KEY_6) n = (n + 1) % total;
+    if (k == KEY_UP || k == KEY_4) n = (n + total - 1) % total;
+  }
+  wait_for_key_release(-1);
+}
+
 static int pick_ok;
 static int pick_cb(const char *fpath, const char *fname, void *data) {
   (void)fname; (void)data;
@@ -174,7 +211,7 @@ static void draw(int ok) {
     text(4, 118, "to the folder ABADIA47 or the root.", 0);
     text(4, 147, "F1: pick a .dsk. The game is not included.", 0);
   }
-  const char *keys[] = { "FILE", ok ? "TITLE" : "", ok ? "MANUS" : "", "", "", "EXIT" };
+  const char *keys[] = { "FILE", ok ? "TITLE" : "", ok ? "MANUS" : "", ok ? "ROOMS" : "", "", "EXIT" };
   lcd_draw_menu_keys(keys);
   lcd_refresh();
 }
@@ -199,6 +236,7 @@ void program_main(void) {
     }
     if (ok && k == KEY_F2) title();
     if (ok && k == KEY_F3) manuscript();
+    if (ok && k == KEY_F4) rooms();
     if (ok && k == KEY_DOWN) frase = (frase + 1) % FRASES_N;
     if (ok && k == KEY_UP)   frase = (frase + FRASES_N - 1) % FRASES_N;
   }
