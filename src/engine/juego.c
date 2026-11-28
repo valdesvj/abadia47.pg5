@@ -79,6 +79,7 @@ int juego_paseo(void) {
   for (;;) {
     plat_input_update();
     if (plat_held(IN_QUIT)) return 1;
+    if (plat_pressed(IN_ZOOM)) plat_zoom();
     cambio_pantalla(0);
     guillermo_run(&guillermo);
     motor_dibuja_pantalla();

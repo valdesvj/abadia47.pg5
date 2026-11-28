@@ -19,19 +19,21 @@ static uint8_t ibit[16][2][2];              /* ink, x parity, y parity -> 1 = bl
 static uint8_t xbyte[LCD_X], xbit[LCD_X];   /* pixel -> byte and bit mask in lcd_line_addr() */
 static int ink_val;                         /* the bit value of a black pixel */
 static int learnt;
-static int scale = SCALE_FULL, X0 = 8, Y0 = 0, W = 384, H = 240;
+static int scale = SCALE_ROOM, X0 = 8, Y0 = 0, W = 384, H = 240;
+static int SX = 32, SY = 0, SW = 256, SH = 160;   /* the part of the picture shown */
 static uint16_t srcx[LCD_X];                /* LCD column (from X0) -> picture column */
 static uint8_t srcy[LCD_Y];                 /* LCD line (from Y0) -> picture line */
 
 static void make_maps(void) {
-  for (int i = 0; i < W; i++) srcx[i] = (uint16_t)(scale == SCALE_FULL ? i * 5 / 6 : i);
-  for (int j = 0; j < H; j++) srcy[j] = (uint8_t)(scale == SCALE_FULL ? j * 5 / 6 : j);
+  for (int i = 0; i < W; i++) srcx[i] = (uint16_t)(SX + i * SW / W);
+  for (int j = 0; j < H; j++) srcy[j] = (uint8_t)(SY + j * SH / H);
 }
 
 void screen_scale(int s) {
   scale = s;
-  if (s == SCALE_ONE) { X0 = 40; Y0 = 20; W = CPC_W; H = CPC_H; }
-  else { X0 = 8; Y0 = 0; W = 384; H = 240; }
+  if (s == SCALE_ONE) { X0 = 40; Y0 = 20; W = CPC_W; H = CPC_H; SX = 0; SY = 0; SW = CPC_W; SH = CPC_H; }
+  else if (s == SCALE_FULL) { X0 = 8; Y0 = 0; W = 384; H = 240; SX = 0; SY = 0; SW = CPC_W; SH = CPC_H; }
+  else { X0 = 8; Y0 = 0; W = 384; H = 240; SX = 32; SY = 0; SW = 256; SH = 160; }
   make_maps();
   valid = 0;
 }

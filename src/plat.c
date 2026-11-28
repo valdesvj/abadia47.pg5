@@ -6,7 +6,8 @@
  *     7 8 9        the digit block is the pad: 8 up (walk), 4 left, 6 right (turn), 5 and 2 down;
  *     4 5 6        the arrows up and down too
  *     1 2 3
- *   ENTER, R/S  button 1 (and skips the manuscript)    x  button 2    SPACE (R/S's neighbour "0") space
+ *   ENTER, R/S  button 1 (and skips the manuscript)    x  button 2    .  space
+ *   0           zoom: the room alone x1.5, the whole picture x1.2 (the scoreboard), 1:1
  *   EXIT        leave
  * The calculator reads two keys at once: a direction and a button.
  */
@@ -26,7 +27,8 @@ static void one(int k, uint8_t *h) {
   case KEY_6:                           h[IN_RIGHT] = 1; break;
   case KEY_ENTER: case KEY_RUN:         h[IN_BUTTON1] = 1; h[IN_SPACE] = 1; break;
   case KEY_MUL:                         h[IN_BUTTON2] = 1; break;
-  case KEY_0:                           h[IN_SPACE] = 1; break;
+  case KEY_0:                           h[IN_ZOOM] = 1; break;
+  case KEY_DOT:                         h[IN_SPACE] = 1; break;
   case KEY_EXIT:                        h[IN_QUIT] = 1; break;
   default: break;
   }
@@ -58,3 +60,9 @@ int plat_sleep(int ms) {
 
 void plat_sound(int effect) { (void)effect; }
 void plat_music(int tune) { (void)tune; }
+
+void plat_zoom(void) {
+  screen_scale((screen_get_scale() + 1) % SCALE_CNT);
+  lcd_clear_buf();
+  lcd_refresh();
+}

@@ -122,6 +122,8 @@ static void title(void) {
   if (cpc_init() || screen_init()) { strcpy(status, "no memory for the picture"); return; }
   lcd_clear_buf();
   lcd_refresh();
+  int was = screen_get_scale();
+  if (was == SCALE_ROOM) screen_scale(SCALE_FULL);
   cpc_set_palette(PAL_INTRO, 16);
   cpc_show_mode0(image);
   screen_invalidate();
@@ -133,6 +135,7 @@ static void title(void) {
     if (ST(STAT_PGM_END) || ST(STAT_SUSPENDED)) break;
     if (key_pop() > 0) break;
   }
+  screen_scale(was);
   wait_for_key_release(-1);
 }
 
@@ -141,8 +144,11 @@ static void manuscript(void) {
   if (cpc_init() || screen_init()) { strcpy(status, "no memory for the picture"); return; }
   lcd_clear_buf();
   lcd_refresh();
+  int was = screen_get_scale();
+  if (was == SCALE_ROOM) screen_scale(SCALE_FULL);
   screen_invalidate();
   pergamino_muestra(image + 0x4000, manuscrito_inicio(image + 0x4000));
+  screen_scale(was);
   wait_for_key_release(-1);
   while (!key_empty()) key_pop();
 }
@@ -166,7 +172,7 @@ static void rooms(void) {
     screen_render();
     if (screen_get_scale() == SCALE_ONE) {           /* the room's number, where the picture leaves room */
       char s[40];
-      sprintf(s, "Room %d of %d   0: full screen", n, total);
+      sprintf(s, "Room %d of %d   0: zoom", n, total);
       lcd_fill_rect(0, 0, LCD_X, 20, 0);
       text(4, 0, s, 0);
       lcd_refresh();
@@ -179,7 +185,7 @@ static void rooms(void) {
       if (k > 0) break;
     }
     if (k == KEY_EXIT) break;
-    if (k == KEY_0) { screen_scale(screen_get_scale() == SCALE_FULL ? SCALE_ONE : SCALE_FULL); lcd_clear_buf(); lcd_refresh(); }
+    if (k == KEY_0) { screen_scale((screen_get_scale() + 1) % SCALE_CNT); lcd_clear_buf(); lcd_refresh(); }
     if (k == KEY_DOWN || k == KEY_6) n = (n + 1) % total;
     if (k == KEY_UP || k == KEY_4) n = (n + total - 1) % total;
   }
