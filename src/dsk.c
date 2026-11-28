@@ -32,6 +32,7 @@ const char *dsk_error(int e) {
     case DSK_EFORMAT:  return "not an Amstrad CPC DSK";
     case DSK_ETRACKS:  return "not the game's disk (tracks)";
     case DSK_EMEM:     return "no memory";
+    case DSK_EBIN:     return "not the game's AMSDOS file";
     default:           return "?";
   }
 }
@@ -92,4 +93,24 @@ uint32_t dsk_crc32(dsk_read_fn rd, void *ctx, uint32_t size) {
     }
   }
   return ~crc;
+}
+
+/* ------------------------------------------------------------------ the game as AMSDOS files */
+static const struct { const char *name; uint32_t to, size; } bins[DSK_BINS] = {
+  { "ABADIA0.BIN", 0x00000, 0x4000 }, { "ABADIA1.BIN", 0x04100, 0x3f00 }, { "ABADIA2.BIN", 0x08000, 0x4000 },
+  { "ABADIA3.BIN", 0x0c000, 0x4000 }, { "ABADIA5.BIN", 0x14000, 0x4000 }, { "ABADIA6.BIN", 0x18000, 0x4000 },
+  { "ABADIA7.BIN", 0x1c000, 0x4000 }, { "ABADIA8.BIN", 0x20000, 0x4000 },
+};
+
+const char *dsk_bin_name(int i) { return bins[i].name; }
+
+int dsk_load_bin(dsk_read_fn rd, void *ctx, int i, uint8_t *image) {
+  uint8_t h[128];
+  if (rd(ctx, 0, h, sizeof h)) return DSK_EREAD;
+  unsigned sum = 0;
+  for (int k = 0; k < 67; k++) sum += h[k];
+  if ((sum & 0xffff) != (unsigned)(h[67] | h[68] << 8)) return DSK_EBIN;      /* the AMSDOS header's checksum */
+  uint32_t len = (uint32_t)(h[64] | h[65] << 8 | h[66] << 16);
+  if (h[18] != 2 || len != bins[i].size) return DSK_EBIN;                     /* a binary file of the block's size */
+  return rd(ctx, 128, image + bins[i].to, len) ? DSK_EREAD : DSK_OK;
 }

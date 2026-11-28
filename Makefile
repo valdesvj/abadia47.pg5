@@ -3,7 +3,8 @@
 # Based on the SwissMicros DMCP5_SDK Makefile (BSD-3), as GB47, ZX47, HP47, Chess 47 and NAV47
 ######################################
 # make                 build/ABADIA47.pg5 (loads on DMCP5 3.57 and later: interface 3.17)
-# make test            the PC tests (dsk.c, frases.c); with your own disk: make test DSK=~/abadia.dsk
+# make test            the PC tests (dsk.c, frases.c); with your own game: make test DSK=~/abadia.dsk
+#                      or, for the AMSDOS files ABADIA0-8.BIN: make test BIN=~/abadia
 # make sim             the PC simulator (build/sim/sim); make shots DSK=~/abadia.dsk: its screens -> build/sim/run/*.png
 # make zip             build/ABADIA47-$(VERSION).zip for the GitHub release (never with the game's disk)
 
@@ -66,10 +67,11 @@ zip: $(BUILD_DIR)/ABADIA47.pg5
 # ------------------------------------------------------------------ PC tests, simulator
 T = $(BUILD_DIR)/test
 DSK ?=
+BIN ?=
 test:
 	mkdir -p $(T)
 	gcc -std=gnu11 -O2 -Wall -Wextra -Isrc -o $(T)/abtest test/abtest.c src/dsk.c src/frases.c
-	cd $(T) && ./abtest $(abspath $(DSK))
+	cd $(T) && ./abtest "$(if $(DSK),$(abspath $(DSK)))" "$(if $(BIN),$(abspath $(BIN)))"
 
 S = $(BUILD_DIR)/sim
 sim:

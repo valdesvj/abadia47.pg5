@@ -3,7 +3,7 @@
  * (C) 2026 Victor Valdes (valdes.vj@gmail.com) - MIT (LICENSE.MIT) for this file
  *
  * Step 1, the disk check: reads the player's own /ABADIA47/ABADIA.DSK (or one picked with F1), checks its size and
- * CRC-32, puts the game's memory together from its tracks (dsk.c, 0x24000 bytes in the heap) and shows the monks'
+ * CRC-32, or else the game's AMSDOS files /ABADIA47/ABADIA0.BIN ... ABADIA8.BIN (the unprotected release), puts the game's memory together from its tracks (dsk.c, 0x24000 bytes in the heap) and shows the monks'
  * phrases decoded from the game's own tables (frases.c), UP/DOWN to step through them. When the engine is in (the C
  * translation of VIGASOCO's Abadia driver), this file becomes its loop: one game frame, the screen in four greys,
  * the buzzer.
@@ -76,6 +76,36 @@ static int load(const char *p) {
   return 1;
 }
 
+/* the game as the AMSDOS files ABADIA0-8.BIN in /ABADIA47 */
+static int load_bins(void) {
+  FIL *f = malloc(sizeof(FIL));
+  if (!image) image = malloc(DSK_IMAGE_SIZE);
+  if (!f || !image) { strcpy(status, "no memory"); free(f); return 0; }
+  memset(image, 0, DSK_IMAGE_SIZE);
+  for (int i = 0; i < DSK_BINS; i++) {
+    char p[64];
+    snprintf(p, sizeof p, DIR "/%s", dsk_bin_name(i));
+    if (f_open(f, p, FA_READ) != FR_OK) { snprintf(status, sizeof status, "%s: not found", p); free(f); return 0; }
+    int e = dsk_load_bin(rd, f, i, image);
+    f_close(f);
+    if (e) { snprintf(status, sizeof status, "%s: %s", dsk_bin_name(i), dsk_error(e)); free(f); return 0; }
+  }
+  free(f);
+  snprintf(path, sizeof path, DIR "/ABADIA0-8.BIN");
+  snprintf(status, sizeof status, "the %d AMSDOS files", DSK_BINS);
+  return 1;
+}
+
+/* the disk image, or else the AMSDOS files */
+static int load_game(void) {
+  if (load(path)) return 1;
+  char why[80];
+  strcpy(why, status);
+  if (load_bins()) return 1;
+  strcpy(status, why);
+  return 0;
+}
+
 static int pick_ok;
 static int pick_cb(const char *fpath, const char *fname, void *data) {
   (void)fname; (void)data;
@@ -96,12 +126,14 @@ static void draw(int ok) {
     sprintf(h, "Phrase %d of %d", frase + 1, FRASES_N);
     text(4, 76, h, 0);
     frase_decode(image + 0x4000, frase, b, sizeof b);
+    for (char *c = b; *c; c++)                   /* the game's codes for comma and full stop, in the DMCP font */
+      if (*c == '<') *c = ','; else if (*c == '=') *c = '.';
     wrap(97, b, 42);
   } else {
-    text(4, 76, "Copy your own abadia.dsk (Amstrad", 0);
-    text(4, 97, "CPC) to " DSK_PATH, 0);
-    text(4, 118, "over USB, or pick it with F1.", 0);
-    text(4, 147, "The game is not included.", 0);
+    text(4, 76, "Copy your own game (Amstrad CPC) to", 0);
+    text(4, 97, DIR ": ABADIA.DSK or", 0);
+    text(4, 118, "ABADIA0.BIN ... ABADIA8.BIN. F1: pick", 0);
+    text(4, 139, "a .dsk. The game is not included.", 0);
   }
   const char *keys[] = { "FILE", "", "", "", "", "EXIT" };
   lcd_draw_menu_keys(keys);
@@ -112,7 +144,7 @@ static void draw(int ok) {
 void _exit(int code) { (void)code; sys_reset(); for (;;) {} }
 
 void program_main(void) {
-  int ok = load(path);
+  int ok = load_game();
   for (;;) {
     draw(ok);
     if (key_empty()) { sys_timer_start(0, 500); CLR_ST(STAT_RUNNING); sys_sleep(); }

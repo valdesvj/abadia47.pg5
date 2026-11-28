@@ -3,7 +3,7 @@
  *
  * 1. A made-up disk (no data of the game): checks that dsk_load finds every track, puts the blocks in VIGASOCO's
  *    places and reverses them, and that frase_decode follows the table format (words, joined words, signs).
- * 2. With the player's own abadia.dsk (make test DSK=...): its CRC, the 0x38 phrases decoded (only their lengths
+ * 2. With the player's own abadia.dsk (make test DSK=...) or the AMSDOS files ABADIA0-8.BIN (make test BIN=dir): its CRC, the 0x38 phrases decoded (only their lengths
  *    are printed) and the manuscripts' end markers.
  */
 #include <stdio.h>
@@ -13,6 +13,7 @@
 #include "frases.h"
 
 static int fails;
+static void check_image(const unsigned char *img);
 #define CHECK(c, ...) do { if (!(c)) { printf("FAIL: " __VA_ARGS__); printf("\n"); fails++; } } while (0)
 
 static int mem_rd(void *ctx, uint32_t off, void *dst, uint32_t n) {
@@ -89,21 +90,41 @@ static void test_real(const char *path) {
   uint8_t *img = malloc(DSK_IMAGE_SIZE), *work = malloc(DSK_WORK_SIZE);
   int e = dsk_load(file_rd, f, img, work);
   CHECK(e == DSK_OK, "dsk_load: %s", dsk_error(e));
-  if (!e) {
-    const uint8_t *roms = img + 0x4000;
-    char b[256]; int total = 0;
-    for (int n = 0; n < FRASES_N; n++) { int l = frase_decode(roms, n, b, sizeof b); CHECK(l > 0, "phrase %d empty", n); total += l; }
-    printf("%d phrases, %d characters\n", FRASES_N, total);
-    CHECK(memchr(manuscrito_inicio(roms), 0x1a, 0xd00) != NULL, "first manuscript has no end");
-    CHECK(memchr(manuscrito_final(roms), 0x1a, 0xa00) != NULL, "last manuscript has no end");
-  }
+  if (!e) check_image(img);
   fclose(f); free(img); free(work);
+}
+
+/* the game's memory, checked the same way from a disk or from the AMSDOS files */
+static void check_image(const uint8_t *img) {
+  const uint8_t *roms = img + 0x4000;
+  char b[256]; int total = 0;
+  for (int n = 0; n < FRASES_N; n++) { int l = frase_decode(roms, n, b, sizeof b); CHECK(l > 0, "phrase %d empty", n); total += l; }
+  printf("%d phrases, %d characters\n", FRASES_N, total);
+  CHECK(memchr(manuscrito_inicio(roms), 0x1a, 0xd00) != NULL, "first manuscript has no end");
+  CHECK(memchr(manuscrito_final(roms), 0x1a, 0xa00) != NULL, "last manuscript has no end");
+}
+
+static void test_bins(const char *dir) {
+  uint8_t *img = calloc(1, DSK_IMAGE_SIZE);
+  for (int i = 0; i < DSK_BINS; i++) {
+    char p[512]; snprintf(p, sizeof p, "%s/%s", dir, dsk_bin_name(i));
+    FILE *f = fopen(p, "rb");
+    if (!f) { printf("FAIL: cannot open %s\n", p); fails++; continue; }
+    int e = dsk_load_bin(file_rd, f, i, img);
+    CHECK(e == DSK_OK, "%s: %s", dsk_bin_name(i), dsk_error(e));
+    fclose(f);
+  }
+  printf("%s: the %d AMSDOS files\n", dir, DSK_BINS);
+  check_image(img);
+  free(img);
 }
 
 int main(int argc, char **argv) {
   test_fake();
   if (argc > 1 && argv[1][0]) test_real(argv[1]);
-  else printf("(no DSK= given: the game's own disk not tested)\n");
+  if (argc > 2 && argv[2][0]) test_bins(argv[2]);
+  if (argc < 2 || (!argv[1][0] && !(argc > 2 && argv[2][0])))
+    printf("(no DSK= or BIN= given: the game's own data not tested)\n");
   printf(fails ? "%d FAILED\n" : "all passed\n", fails);
   return fails != 0;
 }
