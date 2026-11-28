@@ -1,0 +1,18 @@
+ABADIA47 - credits
+==================
+
+La Abadía del Crimen (1987), Opera Soft: Paco Menéndez (design and programming) and Juan Delcán (graphics).
+In memory of Paco Menéndez.
+
+VIGASOCO (VIdeo GAmes SOurce COde), (c) 2003-2005 the VIGASOCO Project Team. The Abadia driver, the reverse
+engineering of the Amstrad CPC game and its disassembly: Manuel Abadia. ABADIA47's engine is a translation of it.
+
+Also studied: VigasocoSDL (the SDL port and its additions), Abbey by Samuel85 (its one-frame-at-a-time loop), and
+the Java and GWT translation by Pedro García-pego Catalá and Ignacio Baca Moreno-Torres.
+
+DMCP5 SDK and the DM42n: SwissMicros.
+
+The DM42n port: Victor Valdes, with AI assistance (AI_ASSISTANCE.md).
+
+The game is not included. ABADIA47 reads the player's own Amstrad CPC disk image, abadia.dsk (EXTENDED CPC DSK,
+160,768 bytes, CRC-32 D37CF8E7), and contains none of the game's code, graphics, text or music.

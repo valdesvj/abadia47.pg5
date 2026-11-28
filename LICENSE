@@ -1,0 +1,28 @@
+ABADIA47 - licence
+==================
+
+ABADIA47's game engine is a translation to C of the Abadia driver of VIGASOCO (VIdeo GAmes SOurce COde,
+(c) 2003-2005 the VIGASOCO Project Team; the driver by Manuel Abadia). It follows VIGASOCO's licence, and so does the
+program built from it (ABADIA47.pg5):
+
+  - free and non-commercial: it may not be sold, and no part of it may be used in a commercial product without
+    the written authorisation of VIGASOCO's author;
+  - it may not be distributed with the game's data (the disk image or any part of it);
+  - VIGASOCO and the driver's author must be credited (see NOTICE), here and in any work based on this one.
+
+VIGASOCO's own words (its readme.txt, "License and distribution"):
+
+  VIGASOCO is a free project. Source code is publically available.
+  You're not allowed to sell VIGASOCO and you can't distribute VIGASOCO with ROM images.
+  [...] No portion of the source can be used in a commercial product without written authorization of the author.
+  Use of the source code in noncommercial products is allowed, as long as you credit VIGASOCO somewhere in the
+  documentation of your project. Any derivate work based on a game driver has to credit the driver author and
+  VIGASOCO.
+
+The files written new for ABADIA47 say so at their top and are under the MIT licence (LICENSE.MIT): the DM42n
+program around the engine, the disk reader, the phrase decoder, the screen, the keys, the music player, the tests
+and the tools. The DMCP5 SDK files (dmcp/, stm32_program.ld, the Makefile's base) keep SwissMicros' BSD-3 licence
+(LICENSE.DMCP5_SDK).
+
+La Abadía del Crimen is (c) 1987 Opera Soft. ABADIA47 contains none of the game's code, graphics, text or music:
+each player needs their own copy of the Amstrad CPC disk (abadia.dsk).

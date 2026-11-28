@@ -1,0 +1,7 @@
+build/
+.dep/
+*.o
+simdisk/
+__pycache__/
+*.dsk
+*.DSK
