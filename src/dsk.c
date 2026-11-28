@@ -1,5 +1,5 @@
 /*
- * ABADIA47 - the game's data from the player's own abadia.dsk (Amstrad CPC "EXTENDED CPC DSK File").
+ * ABADIA47 - the game's data from the player's own abadia.dsk (Amstrad CPC, EXTENDED or standard "MV - CPCEMU" DSK).
  * (C) 2026 Victor Valdes (valdes.vj@gmail.com) - MIT (LICENSE.MIT)
  *
  * The track layout and the order of the data blocks are those of VIGASOCO's Abadia driver by Manuel Abadia
@@ -29,17 +29,25 @@ const char *dsk_error(int e) {
   switch (e) {
     case DSK_OK:       return "ok";
     case DSK_EREAD:    return "cannot read the file";
-    case DSK_EFORMAT:  return "not an EXTENDED CPC DSK";
+    case DSK_EFORMAT:  return "not an Amstrad CPC DSK";
     case DSK_ETRACKS:  return "not the game's disk (tracks)";
     case DSK_EMEM:     return "no memory";
     default:           return "?";
   }
 }
 
+/* where track t starts: an EXTENDED DSK has a size for each track (0x34-), a standard one ("MV - CPCEMU") one
+   size for all of them (0x32-0x33) */
+static uint32_t track_offset(const uint8_t *hdr, int t) {
+  uint32_t off = 0x100;
+  if (hdr[0] == 'E') { for (int i = 0; i < t; i++) off += (uint32_t)hdr[0x34 + i] * 256u; }
+  else off += (uint32_t)t * (uint32_t)(hdr[0x32] | hdr[0x33] << 8);
+  return off;
+}
+
 /* reads track t (its data: the first 0x0f00 bytes after the 0x100 track header) into dst */
 static int read_track(dsk_read_fn rd, void *ctx, const uint8_t *hdr, int t, uint8_t *dst) {
-  uint32_t off = 0x100;
-  for (int i = 0; i < t; i++) off += (uint32_t)hdr[0x34 + i] * 256u;
+  uint32_t off = track_offset(hdr, t);
   uint8_t th[0x18];
   if (rd(ctx, off, th, sizeof th)) return DSK_EREAD;
   if (memcmp(th, "Track-Info", 10)) return DSK_ETRACKS;
@@ -52,7 +60,7 @@ static int read_track(dsk_read_fn rd, void *ctx, const uint8_t *hdr, int t, uint
 int dsk_load(dsk_read_fn rd, void *ctx, uint8_t *image, uint8_t *work) {
   uint8_t hdr[0x100];
   if (rd(ctx, 0, hdr, sizeof hdr)) return DSK_EREAD;
-  if (memcmp(hdr, "EXTENDED CPC DSK File", 21)) return DSK_EFORMAT;
+  if (memcmp(hdr, "EXTENDED CPC DSK File", 21) && memcmp(hdr, "MV - CPC", 8)) return DSK_EFORMAT;
   if (hdr[0x30] < 0x26 || hdr[0x31] != 1) return DSK_ETRACKS;
 
   memset(image, 0, DSK_IMAGE_SIZE);

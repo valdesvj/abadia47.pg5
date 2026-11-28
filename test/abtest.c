@@ -48,8 +48,14 @@ static void test_fake(void) {
   /* abadia1 at 0x4100: from byte 0xc000 of the first group, 0x3f00 bytes reversed */
   i = 0xc000 + 0x3eff; t = 0x01 + i / 0x0f00; o = i % 0x0f00;
   CHECK(img[0x4100] == (uint8_t)(t ^ (o * 7)), "abadia1 at 0x4100 (%02x)", img[0x4100]);
-  memcpy(d, "MV - CPC", 8);
-  CHECK(dsk_load(mem_rd, &d, img, work) == DSK_EFORMAT, "a plain DSK is refused");
+  /* the same disk as a standard DSK: one track size for all, 0x1000 */
+  memcpy(d, "MV - CPCEMU Disk-File\r\nDisk-Info\r\n", 34);
+  d[0x32] = 0x00; d[0x33] = 0x10;
+  memset(img, 0, DSK_IMAGE_SIZE);
+  e = dsk_load(mem_rd, &d, img, work);
+  CHECK(e == DSK_OK && img[0x4100] == (uint8_t)(t ^ (o * 7)), "standard DSK: %s", dsk_error(e));
+  memcpy(d, "NOT A DISK", 10);
+  CHECK(dsk_load(mem_rd, &d, img, work) == DSK_EFORMAT, "a file that isn't a DSK is refused");
 
   /* the phrase format on made-up tables (not the game's words) */
   uint8_t *roms = calloc(1, 0x20000);
@@ -70,8 +76,16 @@ static void test_fake(void) {
 static void test_real(const char *path) {
   FILE *f = fopen(path, "rb");
   if (!f) { printf("FAIL: cannot open %s\n", path); fails++; return; }
-  uint32_t crc = dsk_crc32(file_rd, f, DSK_FILE_SIZE);
-  printf("%s: CRC %08X %s\n", path, crc, crc == DSK_CRC32 ? "(the game's)" : "(other copy)");
+  fseek(f, 0, SEEK_END);
+  long size = ftell(f);
+  uint8_t h[0x40] = {0};
+  fseek(f, 0, SEEK_SET);
+  if (fread(h, 1, sizeof h, f) != sizeof h) printf("short file\n");
+  /* the header: its name, tracks, sides, the track size (standard) and the first track sizes (EXTENDED) */
+  printf("%s: %ld bytes, header \"%.21s\", %d tracks, %d sides, track size %04X, sizes %02X %02X %02X\n", path, size,
+         (char *)h, h[0x30], h[0x31], h[0x32] | h[0x33] << 8, h[0x34], h[0x35], h[0x36]);
+  uint32_t crc = dsk_crc32(file_rd, f, (uint32_t)size);
+  printf("CRC %08X %s\n", crc, crc == DSK_CRC32 ? "(the game's)" : "(other copy)");
   uint8_t *img = malloc(DSK_IMAGE_SIZE), *work = malloc(DSK_WORK_SIZE);
   int e = dsk_load(file_rd, f, img, work);
   CHECK(e == DSK_OK, "dsk_load: %s", dsk_error(e));
