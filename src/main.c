@@ -2,8 +2,9 @@
  * ABADIA47 for the SwissMicros DM42n (DMCP5 native program, .pg5): La Abadía del Crimen, a native port.
  * (C) 2026 Victor Valdes (valdes.vj@gmail.com) - MIT (LICENSE.MIT) for this file
  *
- * Step 1, the disk check: reads the player's own /ABADIA47/ABADIA.DSK (or one picked with F1), checks its size and
- * CRC-32, or else the game's AMSDOS files /ABADIA47/ABADIA0.BIN ... ABADIA8.BIN (the unprotected release), puts the game's memory together from its tracks (dsk.c, 0x24000 bytes in the heap) and shows the monks'
+ * Step 1, the disk check: reads the player's own ABADIA.DSK (or one picked with F1), checks its size and CRC-32, or
+ * else the game's AMSDOS files ABADIA0.BIN ... ABADIA8.BIN (the unprotected release), from the folder /ABADIA47 or
+ * the disk's root, puts the game's memory together from its tracks (dsk.c, 0x24000 bytes in the heap) and shows the monks'
  * phrases decoded from the game's own tables (frases.c), UP/DOWN to step through them. When the engine is in (the C
  * translation of VIGASOCO's Abadia driver), this file becomes its loop: one game frame, the screen in four greys,
  * the buzzer.
@@ -76,33 +77,38 @@ static int load(const char *p) {
   return 1;
 }
 
-/* the game as the AMSDOS files ABADIA0-8.BIN in /ABADIA47 */
-static int load_bins(void) {
+/* where the game is looked for: the ABADIA47 folder, then the disk's root */
+static const char *const dirs[] = { DIR, "" };
+
+/* the game as the AMSDOS files ABADIA0-8.BIN in dir */
+static int load_bins(const char *dir) {
   FIL *f = malloc(sizeof(FIL));
   if (!image) image = malloc(DSK_IMAGE_SIZE);
   if (!f || !image) { strcpy(status, "no memory"); free(f); return 0; }
   memset(image, 0, DSK_IMAGE_SIZE);
   for (int i = 0; i < DSK_BINS; i++) {
     char p[64];
-    snprintf(p, sizeof p, DIR "/%s", dsk_bin_name(i));
+    snprintf(p, sizeof p, "%s/%s", dir, dsk_bin_name(i));
     if (f_open(f, p, FA_READ) != FR_OK) { snprintf(status, sizeof status, "%s: not found", p); free(f); return 0; }
     int e = dsk_load_bin(rd, f, i, image);
     f_close(f);
     if (e) { snprintf(status, sizeof status, "%s: %s", dsk_bin_name(i), dsk_error(e)); free(f); return 0; }
   }
   free(f);
-  snprintf(path, sizeof path, DIR "/ABADIA0-8.BIN");
+  snprintf(path, sizeof path, "%s/ABADIA0-8.BIN", dir);
   snprintf(status, sizeof status, "the %d AMSDOS files", DSK_BINS);
   return 1;
 }
 
-/* the disk image, or else the AMSDOS files */
+/* the disk image, or else the AMSDOS files: in /ABADIA47, then in the root */
 static int load_game(void) {
-  if (load(path)) return 1;
-  char why[80];
-  strcpy(why, status);
-  if (load_bins()) return 1;
-  strcpy(status, why);
+  for (unsigned d = 0; d < sizeof dirs / sizeof dirs[0]; d++) {
+    snprintf(path, sizeof path, "%s/ABADIA.DSK", dirs[d]);
+    if (load(path)) return 1;
+    if (load_bins(dirs[d])) return 1;
+  }
+  snprintf(path, sizeof path, "%s", DSK_PATH);
+  strcpy(status, "the game is not in " DIR " or in /");
   return 0;
 }
 
@@ -130,10 +136,10 @@ static void draw(int ok) {
       if (*c == '<') *c = ','; else if (*c == '=') *c = '.';
     wrap(97, b, 42);
   } else {
-    text(4, 76, "Copy your own game (Amstrad CPC) to", 0);
-    text(4, 97, DIR ": ABADIA.DSK or", 0);
-    text(4, 118, "ABADIA0.BIN ... ABADIA8.BIN. F1: pick", 0);
-    text(4, 139, "a .dsk. The game is not included.", 0);
+    text(4, 76, "Copy your own game (Amstrad CPC):", 0);
+    text(4, 97, "ABADIA.DSK, or ABADIA0.BIN ... ABADIA8.BIN", 0);
+    text(4, 118, "to the folder ABADIA47 or the root.", 0);
+    text(4, 147, "F1: pick a .dsk. The game is not included.", 0);
   }
   const char *keys[] = { "FILE", "", "", "", "", "EXIT" };
   lcd_draw_menu_keys(keys);
