@@ -3,7 +3,7 @@
 # Based on the SwissMicros DMCP5_SDK Makefile (BSD-3), as GB47, ZX47, HP47, Chess 47 and NAV47
 ######################################
 # make                 build/ABADIA47.pg5 (loads on DMCP5 3.57 and later: interface 3.17)
-# make test            the PC tests (dsk.c, frases.c); with your own game: make test DSK=~/abadia.dsk
+# make test            the PC tests (dsk.c, frases.c, the doors and objects); with your own game: make test DSK=~/abadia.dsk
 #                      or, for the AMSDOS files ABADIA0-8.BIN: make test BIN=~/abadia
 # make sim             the PC simulator (build/sim/sim); make shots DSK=~/abadia.dsk: its screens -> build/sim/run/*.png
 # make zip             build/ABADIA47-$(VERSION).zip for the GitHub release (never with the game's disk)
@@ -27,7 +27,7 @@ all: $(BUILD_DIR)/ABADIA47.pg5
 
 # ------------------------------------------------------------------ ABADIA47
 TARGET     = ABADIA47
-C_SOURCES  = dmcp/sys/pgm_syscalls.c src/main.c src/dsk.c src/frases.c src/cpc.c src/screen.c src/plat.c src/engine/pergamino.c src/engine/generador.c src/engine/motor.c src/engine/sprites.c src/engine/personaje.c src/engine/juego.c
+C_SOURCES  = dmcp/sys/pgm_syscalls.c src/main.c src/dsk.c src/frases.c src/cpc.c src/screen.c src/plat.c src/engine/pergamino.c src/engine/generador.c src/engine/motor.c src/engine/sprites.c src/engine/personaje.c src/engine/entidades.c src/engine/juego.c
 ASM_SOURCES = dmcp/startup_pgm.s
 OBJ_DIR    = $(BUILD_DIR)/obj
 CFLAGS     = -std=gnu11 $(CPUFLAGS) $(C_DEFS) -Idmcp -Isrc -Wall -fdata-sections \
@@ -72,12 +72,15 @@ test:
 	mkdir -p $(T)
 	gcc -std=gnu11 -O2 -Wall -Wextra -Isrc -o $(T)/abtest test/abtest.c src/dsk.c src/frases.c
 	cd $(T) && ./abtest "$(if $(DSK),$(abspath $(DSK)))" "$(if $(BIN),$(abspath $(BIN)))"
+	gcc -std=gnu11 -O2 -Wall -Wextra -Isrc -Isrc/engine -o $(T)/enttest test/enttest.c src/cpc.c \
+	    src/engine/generador.c src/engine/motor.c src/engine/sprites.c src/engine/personaje.c src/engine/entidades.c
+	$(T)/enttest
 
 S = $(BUILD_DIR)/sim
 sim:
 	mkdir -p $(S)
 	gcc -std=gnu11 -O2 -w '-D__packed=__attribute__((__packed__))' '-D__weak=__attribute__((weak))' -DABADIA47_SIM \
-	    -Itest/sim -Isrc -Isrc/engine -o $(S)/sim test/sim/absim.c src/main.c src/dsk.c src/frases.c src/cpc.c src/screen.c src/plat.c src/engine/pergamino.c src/engine/generador.c src/engine/motor.c src/engine/sprites.c src/engine/personaje.c src/engine/juego.c
+	    -Itest/sim -Isrc -Isrc/engine -o $(S)/sim test/sim/absim.c src/main.c src/dsk.c src/frases.c src/cpc.c src/screen.c src/plat.c src/engine/pergamino.c src/engine/generador.c src/engine/motor.c src/engine/sprites.c src/engine/personaje.c src/engine/entidades.c src/engine/juego.c
 
 # the screens: no disk, and (with DSK=) the disk check and two phrases
 shots: sim

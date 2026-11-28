@@ -17,15 +17,20 @@ from the player's files by address).
 | `engine/motor.c` | MotorGrafico, RejillaPantalla, TransformacionesCamara | room, camera, heights (floors at 0x2255/0x22e5/0x22ed) | sim |
 | `engine/sprites.c` | Sprite, MezcladorSprites | sprites mixed with tiles by depth | sim |
 | `engine/personaje.c` | Personaje, Guillermo | walking, slopes, turning | sim (F5 WALK) |
-| `engine/juego.c` | Juego (part) | mirrored graphics, the walk loop | sim |
+| `engine/entidades.c` | Puerta, Objeto, Personaje::puedeDejarObjeto, MotorGrafico::actualizaPuertas/Objetos, Logica (iniciaPuertas/Objetos, compruebaCogerDejarObjetos, compruebaAbrirCerrarPuertas) | the 7 doors (open near a character allowed through, swing, blocked by a character, the keys) and the 8 objects (picked up 2 ahead, left with button 1) | make test (enttest) |
+| `engine/juego.c` | Juego (part) | mirrored graphics, the walk loop with doors and objects | sim |
+
+## To check with the game's disk (step 1)
+
+`make test` checks the doors' and objects' logic on an empty abbey; how they look needs the player's disk:
+in the sim and on the DM42n (F5 WALK), the doors' sprites on their hinges in the 4 camera turns, the church door
+(0x9e,0x28) opening as Guillermo comes and closing behind him, the abbot's door staying shut, and the objects'
+graphics (the CPC addresses in `entidades.c`, `despObjetos`; VIGASOCO isn't sure the index-to-object order is right: lamp 7, manuscript 3).
+Until Adso and the monks walk (steps 2-3), only Guillermo opens doors and picks up objects.
 
 ## To do, in this order (each step testable on the DM42n)
 
-1. **Doors and objects**: `engine/entidades.c` from Puerta.cpp (198) and Objeto.cpp (131).
-   - Door sprite: CPC `despGfx = 0xaa49 + 0xc000 * despOrientacion[ori][7]`, 6 x 0x28.
-   - Object sprites, 4 x 0x0c, CPC graphics: `0x88f0, 0x9fb0, 0x9f80, 0xa010, 0x9fe0, 0x9fe0, 0x9fe0, 0x88c0`.
-   - Positions, ids, orientation: Logica::inicia (Logica.cpp ~1000-1100).
-   - motor_cambio_pantalla must update doors and objects as MotorGrafico::actualizaPuertas/Objetos do.
+1. *(done: the doors and objects, above)*
 2. **The monks' sprites**: SpriteMonje (face + habit, 174), SpriteLuz (the lamp in the dark library, 174).
 3. **Characters with AI**: PersonajeConIA (440), Monje (83), then Adso (585), Malaquias (366), Abad (987),
    Berengario (315), Severino (181), Jorge (272), Bernardo (187). C "classes": a struct with function pointers for
@@ -44,7 +49,13 @@ from the player's files by address).
 
 ## Notes
 
-- Static RAM is 8 KB: every table bigger than a few hundred bytes goes on the heap (`.bss` now 4.4 KB).
+- Static RAM is 8 KB: every table bigger than a few hundred bytes goes on the heap (`.bss` now 4.9 KB, the doors
+  and objects 0.6 of it).
+- `Logica::compruebaCogerObjetos` leaves the loop over the characters with `return` when one is still picking up
+  or leaving an object (kept, in `coger_objetos`): check it against the disassembly when the monks pick up objects.
+- The scoreboard's objects (step 6) and the mirror's number from the glasses and the manuscript (step 5) are not
+  done yet in `ent_coger_dejar`.
+- Sounds: `plat_sound` takes VIGASOCO's effect numbers (`SND_*` in plat.h); silent until step 8.
 - The flipped graphics are written into the game's memory at +0xc000 (as the Amstrad); juego.c's list must grow
   with the monks and doors (already in it).
 - Test with `make sim`, the player's files in `build/sim/run/simdisk/ABADIA47/`, and the sim's key script
