@@ -16,6 +16,8 @@
 #include <string.h>
 #include "dsk.h"
 #include "frases.h"
+#include "cpc.h"
+#include "screen.h"
 
 #define DIR      "/ABADIA47"
 #define DSK_PATH DIR "/ABADIA.DSK"
@@ -112,6 +114,25 @@ static int load_game(void) {
   return 0;
 }
 
+/* the title picture (the first 16 KB of the game: an Amstrad mode 0 screen) in four greys, until a key */
+static void title(void) {
+  if (cpc_init() || screen_init()) { strcpy(status, "no memory for the picture"); return; }
+  lcd_clear_buf();
+  lcd_refresh();
+  cpc_set_palette(PAL_INTRO, 16);
+  cpc_show_mode0(image);
+  screen_invalidate();
+  screen_render();
+  lcd_refresh_wait();
+  while (!key_empty()) key_pop();
+  for (;;) {
+    if (key_empty()) { sys_timer_start(0, 500); CLR_ST(STAT_RUNNING); sys_sleep(); }
+    if (ST(STAT_PGM_END) || ST(STAT_SUSPENDED)) break;
+    if (key_pop() > 0) break;
+  }
+  wait_for_key_release(-1);
+}
+
 static int pick_ok;
 static int pick_cb(const char *fpath, const char *fname, void *data) {
   (void)fname; (void)data;
@@ -141,7 +162,7 @@ static void draw(int ok) {
     text(4, 118, "to the folder ABADIA47 or the root.", 0);
     text(4, 147, "F1: pick a .dsk. The game is not included.", 0);
   }
-  const char *keys[] = { "FILE", "", "", "", "", "EXIT" };
+  const char *keys[] = { "FILE", ok ? "TITLE" : "", "", "", "", "EXIT" };
   lcd_draw_menu_keys(keys);
   lcd_refresh();
 }
@@ -164,9 +185,12 @@ void program_main(void) {
       wait_for_key_release(-1);
       ok = pick_ok;
     }
+    if (ok && k == KEY_F2) title();
     if (ok && k == KEY_DOWN) frase = (frase + 1) % FRASES_N;
     if (ok && k == KEY_UP)   frase = (frase + FRASES_N - 1) % FRASES_N;
   }
   free(image);
+  cpc_free();
+  screen_free();
   SET_ST(STAT_PGM_END);
 }
