@@ -3,7 +3,8 @@
  * C translation of VIGASOCO's Abadia driver (Juego.cpp) by Manuel Abadia, (c) 2003-2005 the VIGASOCO Project Team -
  * VIGASOCO's licence (LICENSE), credits in NOTICE.
  *
- * Step 2c: Guillermo walks through the abbey (no other characters, doors or objects yet: step 3).
+ * Guillermo walks through the abbey, opens the doors he may and picks up and leaves objects (the other characters:
+ * docs/PORTING.md, steps 2-3).
  */
 #include <stdlib.h>
 #include <string.h>
@@ -12,12 +13,15 @@
 #include "generador.h"
 #include "motor.h"
 #include "personaje.h"
+#include "entidades.h"
 #include "juego.h"
 
 uint8_t *abadia_roms;
 
 static Sprite *spr;                 /* MAX_SPRITES (heap) */
 static Personaje guillermo;
+static Personaje *personajes[1] = { &guillermo };   /* Adso and the monks: steps 2-3 */
+#define NUM_PERS 1
 
 /* the graphics that face both ways, mirrored into the game's memory 0xc000 after them (as the Amstrad does) */
 static void flipea(const uint8_t *t, int src, int ancho, int bytes) {
@@ -55,17 +59,23 @@ int juego_init(uint8_t *roms) {
   if (!spr || sprites_init() || motor_init(roms)) return -1;
   graficos_flipeados();
   memset(spr, 0, MAX_SPRITES * sizeof *spr);
-  motor.numSprites = 1;
-  motor.sprites[0] = &spr[0];
+  motor.numSprites = MAX_SPRITES;
+  for (int i = 0; i < MAX_SPRITES; i++) motor.sprites[i] = &spr[i];
   pers_init(&guillermo, &spr[0], ANIM_GUILLERMO, 8);
   guillermo.e.posX = 0x88; guillermo.e.posY = 0xa8; guillermo.e.altura = 0;   /* where the game starts */
   guillermo.incrPosY = 2;
+  guillermo.objetos = GAFAS;
+  guillermo.mascaraObjetos = LIBRO | GUANTES | GAFAS | PERGAMINO | LLAVE1 | LLAVE2;
+  guillermo.permisosPuertas = 0x08;
+  ent_init(&spr[SPR_PUERTAS], &spr[SPR_OBJETOS], &guillermo);
   return 0;
 }
 
 /* the followed character changed room: the room, the heights, the characters seen */
 static void cambio_pantalla(int forzar) {
   if (!motor_cambio_pantalla(&guillermo.e, forzar)) return;
+  ent_actualiza_puertas();
+  ent_actualiza_objetos();
   int px, py, prof = motor_coord_camara(&guillermo.e, &px, &py);
   if (prof != -1) pers_visible(&guillermo, px, py, prof);
   else guillermo.e.sprite->esVisible = 0;
@@ -81,6 +91,8 @@ int juego_paseo(void) {
     if (plat_held(IN_QUIT)) return 1;
     if (plat_pressed(IN_ZOOM)) plat_zoom();
     cambio_pantalla(0);
+    ent_coger_dejar(personajes, NUM_PERS, plat_held(IN_BUTTON1));
+    ent_abrir_cerrar(personajes, NUM_PERS);
     guillermo_run(&guillermo);
     motor_dibuja_pantalla();
     motor_dibuja_sprites();

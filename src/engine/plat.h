@@ -16,7 +16,9 @@ void plat_input_update(void);
 int  plat_held(int in);
 int  plat_pressed(int in);
 void plat_zoom(void);                /* the next view: room x1.5, whole picture x1.2, 1:1 */
-/* sound: the engine's effects and tunes (step 4) */
+/* sound: the engine's effects (VIGASOCO's SONIDOS) and tunes (step 8) */
+enum { SND_ABRIR, SND_APORREAR, SND_CAMPANAS, SND_CERRAR, SND_COGER, SND_DEJAR, SND_ESPEJO, SND_FINAL, SND_FONDO,
+       SND_INICIO, SND_PASOS, SND_TINTINEO };
 void plat_sound(int effect);
 void plat_music(int tune);           /* -1: silence */
 

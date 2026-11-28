@@ -16,6 +16,7 @@ typedef struct Personaje {
   int despX, despY;                /* offset to draw it (x4 pixels, pixels) */
   int valorPosicion;               /* what it writes on the height grid where it stands (0x10, Adso 0x20) */
   int objetos, mascaraObjetos, contadorObjetos, permisosPuertas;
+  int puedeQuitarObjetos;          /* takes objects from others (the abbot, Bernardo) */
   int incrPosY;
   const Fotograma *animacion;
   int numFotogramas;
