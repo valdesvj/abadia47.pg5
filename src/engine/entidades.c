@@ -2,7 +2,7 @@
  * ABADIA47 - the doors and the objects. See entidades.h.
  * C translation of VIGASOCO's Abadia driver (Puerta.cpp, Objeto.cpp, Personaje::puedeDejarObjeto,
  * MotorGrafico::actualizaPuertas/actualizaObjetos, Logica::iniciaPuertas/iniciaObjetos/compruebaCogerDejarObjetos/
- * compruebaAbrirCerrarPuertas) by Manuel Abadia, (c) 2003-2005 the VIGASOCO Project Team - VIGASOCO's licence
+ * compruebaAbrirCerrarPuertas/dejaObjeto) by Manuel Abadia, (c) 2003-2005 the VIGASOCO Project Team - VIGASOCO's licence
  * (LICENSE), credits in NOTICE. The Amstrad's graphics: the driver's original CPC addresses in the game's memory.
  *
  * A door stands on 3 positions of the height grid, marked 0x0f (too high to walk through); it turns a quarter on its
@@ -11,10 +11,11 @@
  */
 #include "plat.h"
 #include "entidades.h"
+#include "logica.h"
+#include "marcador.h"
 
 Puerta puertas[NUM_PUERTAS];
 Objeto objetos[NUM_OBJETOS];
-int mascaraPuertas;
 
 /* by orientation: the sprite's offset by the way in (0-3), by the door's turn (4-9), the 3 grid positions (10-11) */
 static const int despOrientacion[4][12] = {
@@ -28,11 +29,11 @@ static const int despOrientacion[4][12] = {
 static const int despObjetos[NUM_OBJETOS] = { 0x88f0, 0x9fb0, 0x9f80, 0xa010, 0x9fe0, 0x9fe0, 0x9fe0, 0x88c0 };
 
 /* ------------------------------------------------------------------ the doors */
-static void puerta_marca(Puerta *p, int valor) {
+void puerta_marca(Puerta *p, Rejilla *r, int valor) {
   int x, y;
-  if (!rejilla_central(&p->e, &x, &y)) return;
+  if (!rejilla_central(r, &p->e, &x, &y)) return;
   for (int i = 0; i < 3; i++) {
-    motor.bufAlturas[y][x] = (uint8_t)valor;
+    r->bufAlturas[y][x] = (uint8_t)valor;
     x += despOrientacion[p->e.orientacion][10];
     y += despOrientacion[p->e.orientacion][11];
   }
@@ -53,7 +54,7 @@ static void puerta_visible(Puerta *p, int px, int py, int prof) {
   s->despGfx = GFX_PUERTA + 0xc000 * despOrientacion[ori][7];
   s->posXLocal += despOrientacion[ori][8];
   s->posYLocal += despOrientacion[ori][9];
-  puerta_marca(p, 0x0f);
+  puerta_marca(p, &motor.rejilla, 0x0f);
 }
 
 static void puerta_actualiza(Puerta *p) {
@@ -67,18 +68,18 @@ static int puerta_acciones(Puerta *p, int abrir) {
   if (abrir == p->estaAbierta) return 1;
   p->estaAbierta = abrir;
   p->hayQueRedibujar = 1;
-  puerta_marca(p, p->e.altura);                       /* the positions it leaves, back to the floor */
+  puerta_marca(p, &motor.rejilla, p->e.altura);       /* the positions it leaves, back to the floor */
   int dif = abrir ? 1 : -1;
   p->e.orientacion = (p->haciaDentro ? p->e.orientacion - dif : p->e.orientacion + dif) & 3;
   int x, y;
-  if (rejilla_central(&p->e, &x, &y)) {
+  if (rejilla_central(&motor.rejilla, &p->e, &x, &y)) {
     x += 2 * despOrientacion[p->e.orientacion][10];
     y += 2 * despOrientacion[p->e.orientacion][11];
-    if ((motor.bufAlturas[y][x] & 0xf0) == 0) { plat_sound(abrir ? SND_ABRIR : SND_CERRAR); return 1; }
+    if ((motor.rejilla.bufAlturas[y][x] & 0xf0) == 0) { plat_sound(abrir ? SND_ABRIR : SND_CERRAR); return 1; }
     p->estaAbierta = !abrir;                           /* someone there: as it was */
     p->hayQueRedibujar = 0;
     p->e.orientacion = (p->haciaDentro ? p->e.orientacion + dif : p->e.orientacion - dif) & 3;
-    puerta_marca(p, p->e.altura);
+    puerta_marca(p, &motor.rejilla, p->e.altura);
   }
   return 1;
 }
@@ -93,7 +94,7 @@ static int puerta_puede_abrir(Puerta *p, Personaje *c) {
 
 static void puerta_comprueba(Puerta *p, Personaje **pers, int n) {
   if (p->estaFija) return;
-  int mascara = (mascaraPuertas | 0x10) & p->identificador;
+  int mascara = (logica.mascaraPuertas | 0x10) & p->identificador;
   for (int i = 0; i < n; i++)
     if ((pers[i]->permisosPuertas & mascara) && puerta_puede_abrir(p, pers[i])) return;
   puerta_acciones(p, 0);                               /* nobody allowed near it: it closes */
@@ -178,14 +179,15 @@ static int puede_dejar(Personaje *c, int *x, int *y, int *h) {
     *y = c->e.posY + 2 * tablaDespOri[c->e.orientacion][1];
     *h = c->e.altura;
     int base = motor_altura_base_planta(c->e.altura), rel = c->e.altura - base, gx, gy, enPantalla = 0;
-    if (base == motor.minAltura && rejilla_pos(*x, *y, &gx, &gy)) {
-      int a = motor.bufAlturas[gy][gx];
+    Rejilla *r = &motor.rejilla;
+    if (base == r->minAltura && rejilla_pos(r, *x, *y, &gx, &gy)) {
+      int a = r->bufAlturas[gy][gx];
       if (a & 0xf0) return -1;                         /* a character there */
       a &= 0x0f;
       if (a >= 0x0d || a - rel >= 5) return -1;        /* too high */
-      if (a != motor.bufAlturas[gy][gx - 1] || a != motor.bufAlturas[gy - 1][gx] ||
-          a != motor.bufAlturas[gy - 1][gx - 1]) return -1;   /* not flat */
-      *h = motor.minAltura + a;
+      if (a != r->bufAlturas[gy][gx - 1] || a != r->bufAlturas[gy - 1][gx] ||
+          a != r->bufAlturas[gy - 1][gx - 1]) return -1;   /* not flat */
+      *h = r->minAltura + a;
       enPantalla = 1;
     }
     if (!enPantalla) { *x = c->e.posX; *y = c->e.posY; *h = c->e.altura; }
@@ -208,19 +210,28 @@ static void coger_objetos(Personaje **pers, int n) {
   }
 }
 
+void logica_deja_objeto(Personaje *c) {
+  int x, y, h, k = puede_dejar(c, &x, &y, &h);
+  if (k != -1) objeto_dejar(&objetos[k], c, 1 << (NUM_OBJETOS - 1 - k), x, y, h);
+}
+
 void ent_coger_dejar(Personaje **pers, int n, int dejar) {
-  Personaje *g = pers[0];
-  int antes = g->objetos;
+  Personaje *g = pers[GUILLERMO], *adso = n > ADSO ? pers[ADSO] : 0;
+  int antesG = g->objetos, antesA = adso ? adso->objetos : 0;
   coger_objetos(pers, n);
-  if (dejar) {
-    int x, y, h, k = puede_dejar(g, &x, &y, &h);
-    if (k != -1) objeto_dejar(&objetos[k], g, 1 << (NUM_OBJETOS - 1 - k), x, y, h);
-  }
+  if (dejar) logica_deja_objeto(g);
   /* the keys open doors: Guillermo's 1 and 2 (door bits 0x01, 0x04), Adso's 3 (0x10) */
   g->permisosPuertas |= ((g->objetos & LLAVE1) >> 3) | (g->objetos & LLAVE2);
-  if (n > 1) pers[1]->permisosPuertas = (pers[1]->permisosPuertas & 0xef) | ((pers[1]->objetos & LLAVE3) << 3);
-  /* to do: the mirror's number with the glasses and the manuscript (step 5), the scoreboard's objects (step 6) */
-  if (g->objetos != antes) plat_sound(g->objetos > antes ? SND_COGER : SND_DEJAR);
+  if (adso) adso->permisosPuertas = (adso->permisosPuertas & 0xef) | ((adso->objetos & LLAVE3) << 3);
+  int dif = g->objetos ^ antesG;
+  /* the glasses and the manuscript together: the mirror's number, and the manuscript read */
+  if ((dif & (PERGAMINO | GAFAS)) && (g->objetos & (PERGAMINO | GAFAS)) == (PERGAMINO | GAFAS))
+    logica_genera_numero_romano();
+  if (g->objetos != antesG) {
+    plat_sound(g->objetos > antesG ? SND_COGER : SND_DEJAR);
+    marcador_dibuja_objetos(g->objetos, dif);
+  }
+  if (adso && adso->objetos != antesA) plat_sound(SND_COGER);
   for (int i = 0; i < NUM_OBJETOS; i++) objetos[i].seEstaCogiendo = 0;
 }
 
@@ -264,5 +275,4 @@ void ent_init(Sprite *sp, Sprite *so, Personaje *guillermo) {
   }
   objetos[2].seHaCogido = 1;
   objetos[2].personaje = guillermo;
-  mascaraPuertas = 0xef;
 }

@@ -13,25 +13,34 @@ the game's 320×200 in four greys (dithered), and the music is the original tune
 | size | 160,768 bytes |
 | CRC-32 | `D37CF8E7` |
 
-Copy it to the calculator's disk as `/ABADIA47/ABADIA.DSK` (USB disk mode), or pick it with **F1**. ABADIA47 reads
-the graphics, screens, text and music from it at start-up. None of them are in this repository.
+Copy it to the calculator's disk as `/ABADIA47/ABADIA.DSK` (USB disk mode), or pick it with **F1**, then **F2**
+PLAY. ABADIA47 reads the graphics, screens, text and music from it at start-up. None of them are in this
+repository. A saved game goes to `/ABADIA47/ABADIA.SAV`.
 
 ## Status
 
 | step | what | state |
 |---|---|---|
 | 0.0.1 | the disk check: reads `abadia.dsk`, its CRC, puts the game's memory together, decodes the monks' phrases | ✅ |
-| | the engine in C (characters, path finding, screens, sprites, scoreboard, manuscripts) | in progress |
-| | the screen in four greys, the keys | |
-| | the music on the buzzer | |
-| | saving and loading a game | |
+| 0.1.0 | the whole engine in C: the abbey, Guillermo and Adso, the six monks and what they do each hour of the 7 days, path finding, doors, objects, the lamp, the mirror, the scoreboard and the phrases, the start and the end | ✅ written and tested on the PC; to be checked with the disk and on the DM42n ([docs/PORTING.md](docs/PORTING.md)) |
+| | the screen in four greys, the keys | ✅ |
+| | sound on the buzzer: the effects | ✅ |
+| | the game's tunes on the buzzer | to do |
+| | saving and loading a game (← pauses: F1 save, F2 load) | ✅ |
+| | speed on the DM42n | to measure |
+
+## Keys
+
+**8** walk, **4** **6** turn, **2** or **5** Adso steps aside, **ENTER** leave an object (and skip the
+manuscript), **7**+**9** together are Q R (the mirror), **1** / **3** answer Adso yes / no, **←** pause (save,
+load, quit), **0** zoom (the room alone, the whole picture with the scoreboard, 1:1), **EXIT** leave.
 
 ## Build
 
 ```
 make                      # build/ABADIA47.pg5
-make test                 # the PC tests; with your disk: make test DSK=~/abadia.dsk
-make shots DSK=~/abadia.dsk   # the PC simulator's screens -> build/sim/run/*.png
+make test                 # the PC tests (the whole game loop too); with your disk: make test DSK=~/abadia.dsk
+make shots DSK=~/abadia.dsk   # the PC simulator's screens, the game's too -> build/sim/run/*.png
 ```
 
 It needs `arm-none-eabi-gcc` (newlib), and Python 3 for `tools/pg5tool.py`. It's the same base as GB47, ZX47,

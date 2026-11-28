@@ -2,7 +2,7 @@
 #define __PGM_MAIN_H__
 
 #define PROGRAM_NAME    "ABADIA47"
-#define PROGRAM_VERSION "0.0.1"
+#define PROGRAM_VERSION "0.1.0"
 
 #define PROGRAM_KEYMAP_ID 0xffffffff
 

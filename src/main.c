@@ -21,6 +21,7 @@
 #include "engine/pergamino.h"
 #include "engine/generador.h"
 #include "engine/juego.h"
+#include "engine/plat.h"
 
 #define DIR      "/ABADIA47"
 #define DSK_PATH DIR "/ABADIA.DSK"
@@ -192,13 +193,26 @@ static void rooms(void) {
   wait_for_key_release(-1);
 }
 
-/* Guillermo walks through the abbey: 8 walk, 4 6 turn, EXIT back */
+/* Guillermo walks through the abbey alone: 8 walk, 4 6 turn, EXIT back */
 static void walk(void) {
   if (cpc_init() || screen_init() || juego_init(image + 0x4000)) { strcpy(status, "no memory for the game"); return; }
   lcd_clear_buf();
   lcd_refresh();
   screen_invalidate();
   juego_paseo();
+  plat_sound_off();
+  wait_for_key_release(-1);
+  while (!key_empty()) key_pop();
+}
+
+/* the game: the title, the first manuscript, then the abbey (EXIT back) */
+static void play(void) {
+  if (cpc_init() || screen_init() || juego_init(image + 0x4000)) { strcpy(status, "no memory for the game"); return; }
+  lcd_clear_buf();
+  lcd_refresh();
+  screen_invalidate();
+  juego_run();
+  plat_sound_off();
   wait_for_key_release(-1);
   while (!key_empty()) key_pop();
 }
@@ -232,7 +246,7 @@ static void draw(int ok) {
     text(4, 118, "to the folder ABADIA47 or the root.", 0);
     text(4, 147, "F1: pick a .dsk. The game is not included.", 0);
   }
-  const char *keys[] = { "FILE", ok ? "TITLE" : "", ok ? "MANUS" : "", ok ? "ROOMS" : "", ok ? "WALK" : "", "EXIT" };
+  const char *keys[] = { "FILE", ok ? "PLAY" : "", ok ? "TITLE" : "", ok ? "MANUS" : "", ok ? "ROOMS" : "", "EXIT" };
   lcd_draw_menu_keys(keys);
   lcd_refresh();
 }
@@ -255,10 +269,11 @@ void program_main(void) {
       wait_for_key_release(-1);
       ok = pick_ok;
     }
-    if (ok && k == KEY_F2) title();
-    if (ok && k == KEY_F3) manuscript();
-    if (ok && k == KEY_F4) rooms();
-    if (ok && k == KEY_F5) walk();
+    if (ok && k == KEY_F2) play();
+    if (ok && k == KEY_F3) title();
+    if (ok && k == KEY_F4) manuscript();
+    if (ok && k == KEY_F5) rooms();
+    if (ok && k == KEY_5) walk();                      /* 5: Guillermo walks alone, for tests */
     if (ok && k == KEY_DOWN) frase = (frase + 1) % FRASES_N;
     if (ok && k == KEY_UP)   frase = (frase + FRASES_N - 1) % FRASES_N;
   }

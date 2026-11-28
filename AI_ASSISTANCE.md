@@ -14,6 +14,8 @@ This project was **developed with the help of AI** — Claude (Anthropic), Gemin
 ## Testing & Validation
 
 - The disk reader and the phrase decoder: `make test` (a made-up disk; and with my own copy, `make test DSK=...`)
+- The engine: `make test` runs the doors and objects on an empty abbey, and the whole game loop for 30,000 frames
+  with the address and undefined-behaviour sanitizers (with my copy, on the real abbey too), and a save and a load
 - Every screen checked in the PC simulator (`make shots`) before a commit
 - Tested on real DM42n hardware
 

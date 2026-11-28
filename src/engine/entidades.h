@@ -29,7 +29,6 @@ typedef struct Objeto {
 
 extern Puerta puertas[NUM_PUERTAS];
 extern Objeto objetos[NUM_OBJETOS];
-extern int mascaraPuertas;         /* the doors that can be opened now (Logica) */
 
 /* the doors' and objects' sprites (6x0x28 and 4x0x0c) and where they are when the game starts (Logica::inicia) */
 void ent_init(Sprite *sprPuertas, Sprite *sprObjetos, Personaje *guillermo);
@@ -37,6 +36,8 @@ void ent_init(Sprite *sprPuertas, Sprite *sprObjetos, Personaje *guillermo);
 /* the camera moved to another room: the doors and objects it sees (MotorGrafico::actualizaPuertas, ...Objetos) */
 void ent_actualiza_puertas(void);
 void ent_actualiza_objetos(void);
+
+void puerta_marca(Puerta *p, Rejilla *r, int valor);    /* its 3 positions on a height grid */
 
 /* each frame (Logica::compruebaCogerDejarObjetos, compruebaAbrirCerrarPuertas); dejar: the player's button */
 void ent_coger_dejar(Personaje **pers, int n, int dejar);

@@ -13,6 +13,8 @@
 #include "motor.h"
 #include "personaje.h"
 #include "entidades.h"
+#include "logica.h"
+#include "juego.h"
 #include "plat.h"
 
 static int fails, sonido = -1, boton;
@@ -20,21 +22,29 @@ static int fails, sonido = -1, boton;
 
 /* engine/plat.h */
 int  plat_held(int in) { return in == IN_BUTTON1 && boton; }
-void plat_sound(int e) { sonido = e; }
+int  plat_pressed(int in) { (void)in; return 0; }
+void plat_input_update(void) {}
+void plat_zoom(void) {}
+void plat_music(int t) { (void)t; }
+void plat_sound_off(void) {}
+int  plat_pausa(const char *e) { (void)e; return PAUSA_SEGUIR; }
+int  plat_save(const void *b, int n) { (void)b; (void)n; return 0; }
+int  plat_load(void *b, int n) { (void)b; (void)n; return -1; }
+uint32_t plat_ms(void) { return 0; }
+void plat_sound(int e) { if (e != SND_PASOS) sonido = e; }
 int  plat_sleep(int ms) { (void)ms; return 0; }
-uint8_t *abadia_roms;              /* engine/juego.c */
 
 static Sprite spr[MAX_SPRITES];
 static Personaje g;
 static Personaje *pers[1] = { &g };
 
-static int rej(int x, int y) { return motor.bufAlturas[y - motor.minPosY][x - motor.minPosX]; }
+static int rej(int x, int y) { Rejilla *r = &motor.rejilla; return r->bufAlturas[y - r->minPosY][x - r->minPosX]; }
 
 static void en(int x, int y, int h, int ori) {         /* Guillermo there, the camera with him */
-  pers_marca(&g, 0);
+  pers_marca(&g, &motor.rejilla, 0);
   g.e.posX = x; g.e.posY = y; g.e.altura = h; g.e.orientacion = ori;
   if (motor_cambio_pantalla(&g.e, 1)) { ent_actualiza_puertas(); ent_actualiza_objetos(); }
-  pers_marca(&g, g.valorPosicion);
+  pers_marca(&g, &motor.rejilla, g.valorPosicion);
 }
 
 static void frame(void) { ent_coger_dejar(pers, 1, boton); ent_abrir_cerrar(pers, 1); }
@@ -43,6 +53,8 @@ int main(void) {
   uint8_t *roms = calloc(1, 0x24000);
   if (!roms || cpc_init() || sprites_init() || motor_init(roms)) { printf("no memory\n"); return 1; }
   abadia_roms = roms;
+  logica.mascaraPuertas = 0xef;
+  personajes[GUILLERMO] = &g;
   roms[0x18a00] = roms[0x18f00] = roms[0x19080] = 0xff;   /* no heights: flat floors */
   for (int i = 0; i < MAX_SPRITES; i++) motor.sprites[i] = &spr[i];
   motor.numSprites = MAX_SPRITES;
@@ -73,7 +85,7 @@ int main(void) {
 
   /* 2. a character where it swings (0x9c,0x28 when it opens): it stays shut */
   en(0x9d, 0x27, 0, ARRIBA);
-  motor.bufAlturas[0x28 - motor.minPosY][0x9c - motor.minPosX] |= 0x20;
+  motor.rejilla.bufAlturas[0x28 - motor.rejilla.minPosY][0x9c - motor.rejilla.minPosX] |= 0x20;
   sonido = -1;
   frame();
   CHECK(!p->estaAbierta && p->e.orientacion == ARRIBA && sonido == -1, "the door swung through a character");

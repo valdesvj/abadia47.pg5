@@ -1,6 +1,7 @@
 /*
  * ABADIA47 - the sprites, mixed with the room's tiles by depth.
- * C translation of VIGASOCO's Abadia driver (Sprite.cpp, MezcladorSprites.cpp) by Manuel Abadia, (c) 2003-2005 the
+ * C translation of VIGASOCO's Abadia driver (Sprite.cpp, SpriteMonje.cpp, SpriteLuz.cpp, MezcladorSprites.cpp) by
+ * Manuel Abadia, (c) 2003-2005 the
  * VIGASOCO Project Team - VIGASOCO's licence (LICENSE), credits in NOTICE. The Amstrad's own drawing (the driver's
  * original code, before the VGA remake): sprites are Amstrad mode 1 bytes in the game's memory, ink 0 transparent.
  *
@@ -22,6 +23,8 @@ static int lista[MAX_SPRITES];
 static int bufTilesPosX, bufTilesPosY;
 extern uint8_t *abadia_roms;         /* engine/juego.c */
 int gen_mascara(int tabla, int ink);  /* generador.c */
+
+uint8_t *sprites_buffer(void) { return buf; }       /* the path finder's stack too (buscador.c) */
 
 int sprites_init(void) {
   if (!buf) buf = malloc(BUFFER_MEZCLAS);
@@ -68,15 +71,75 @@ static void amplia_dim_viejo(Sprite *s) {
   }
 }
 
-/* the visible part of sprite s into the area of spr */
+/* the monks' habits by animation (orientation on screen << 2 | step); the mirrored ones at +0xc000 */
+static const int despAnimTraje[16] = {
+  0x0ab59 + 0x0082, 0x0ab59 + 0x0000, 0x0ab59 + 0x0082, 0x0ab59 + 0x00fa,
+  0x0ab59 + 0x0262, 0x0ab59 + 0x0172, 0x0ab59 + 0x0262, 0x0ab59 + 0x01ef,
+  0x16b59 + 0x0262, 0x16b59 + 0x0172, 0x16b59 + 0x0262, 0x16b59 + 0x01ef,
+  0x16b59 + 0x0082, 0x16b59 + 0x0000, 0x16b59 + 0x0082, 0x16b59 + 0x00fa,
+};
+
+/* the lamp's light (SpriteLuz): 80x80 pixels around Adso, black but for a round patch of 4x4 blocks */
+static const uint16_t rellenoLuz[16] = {
+  0x00e0, 0x03f8, 0x07fc, 0x07fc, 0x0ffe, 0x0ffe, 0x1fff, 0x1fff,
+  0x1fff, 0x1fff, 0x0ffe, 0x0ffe, 0x07fc, 0x07fc, 0x03f8, 0x00e0,
+};
+static int luzFlipX, rellenoArriba, rellenoAbajo, rellenoIzquierda, rellenoDerecha;
+
+void sprite_luz_ajusta(Sprite *luz, const Sprite *pers, int flipX) {
+  luz->posXLocal = luz->posYLocal = 0xfe;             /* in front of everything */
+  rellenoIzquierda = (pers->posXPant & 3) * 4;
+  rellenoDerecha = (4 - (pers->posXPant & 3)) * 4;
+  rellenoArriba = ((pers->posYPant & 7) >= 4) ? 0xf0 * 4 : 0xa0 * 4;
+  rellenoAbajo = ((pers->posYPant & 7) >= 4) ? 0xa0 * 4 : 0xf0 * 4;
+  luz->posXPant = (pers->posXPant & 0xfc) - 8;
+  if (luz->posXPant < 0) luz->posXPant = 0;
+  luz->posYPant = (pers->posYPant & 0xf8) - 24;
+  if (luz->posYPant < 0) luz->posYPant = 0;
+  luz->oldPosXPant = luz->posXPant; luz->oldPosYPant = luz->posYPant;
+  luzFlipX = flipX;
+}
+
+void sprite_luz_init(Sprite *luz) {
+  luz->tipo = SPR_LUZ;
+  luz->ancho = luz->oldAncho = 80 / 4;
+  luz->alto = luz->oldAlto = 80;
+  luz->posXLocal = luz->posYLocal = 0xfe;
+}
+
+static void dibuja_luz(Sprite *spr) {
+  uint8_t *b = buf + spr->despBuffer, *fin = buf + BUFFER_MEZCLAS;
+#define NEGRO(p) do { for (int l_ = 0; l_ < 4; l_++) if ((p) + 80 * l_ < fin) (p)[80 * l_] = 3; } while (0)
+  for (int i = 0; i < rellenoArriba && b < fin; i++) *b++ = 3;
+  for (int j = 0; j < 15; j++) {
+    uint8_t *ini = b;
+    int patron = rellenoLuz[j];
+    for (int i = 0; i < rellenoIzquierda; i++, b++) NEGRO(b);
+    if (luzFlipX) patron <<= 1;
+    for (int i = 0; i < 16; i++, patron <<= 1) {
+      if (!(patron & 0x8000)) for (int k = 0; k < 4; k++, b++) NEGRO(b);
+      else b += 4;
+    }
+    for (int i = 0; i < rellenoDerecha; i++, b++) NEGRO(b);
+    b = ini + 80 * 4;
+  }
+  for (int i = 0; i < rellenoAbajo && b < fin; i++) *b++ = 3;
+#undef NEGRO
+}
+
+/* the visible part of sprite s into the area of spr (a monk: his face's 10 lines, then the habit) */
 static void dibuja(Sprite *s, Sprite *spr, int lx, int ly, int d1x, int d2x, int d1y, int d2y) {
-  int src = s->despGfx + d2y * s->ancho + d2x;
+  if (s->tipo == SPR_LUZ) { dibuja_luz(spr); return; }
+  int monje = s->tipo == SPR_MONJE, traje = despAnimTraje[s->animacionTraje & 15];
+  int src = (monje && d2y >= 10) ? traje + (d2y - 10) * s->ancho + d2x : s->despGfx + d2y * s->ancho + d2x;
   int dst = spr->despBuffer + (d1y * spr->anchoFinal + d1x) * 4;
-  for (int y = 0; y < ly; y++, src += s->ancho, dst += spr->anchoFinal * 4) {
+  for (int y = 0; y < ly; y++, dst += spr->anchoFinal * 4) {
     const uint8_t *p = abadia_roms + src;
     uint8_t *q = buf + dst;
     for (int x = 0; x < lx; x++, p++)
       for (int k = 0; k < 4; k++, q++) { int c = cpc_unpack1(*p, k); if (c) *q = (uint8_t)c; }
+    src += s->ancho;
+    if (monje && ++d2y == 10) src = traje + d2x;
   }
 }
 

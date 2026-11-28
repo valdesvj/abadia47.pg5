@@ -233,6 +233,7 @@ static int done(void) { return qpos >= nq && spos >= nscript && sys_current_ms()
 static int cur1, cur2, hold, gap, event, rk;
 static void advance(int from_pop) {
   if (from_pop) { if (rk) rk--; else gap = 0; }   /* the gap only matters while read_key is in use */
+  if (from_pop && !rk && cur1 && !event) { cur1 = cur2 = 0; hold = 0; }   /* read_key stopped: the key is up */
   if (cur1 || gap) return;
   fill();
   if (qpos < nq) { cur1 = queue[qpos]; cur2 = queue2[qpos]; qpos++; hold = 6; event = 1; }

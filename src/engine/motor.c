@@ -13,6 +13,7 @@
 #include "motor.h"
 
 Motor motor;
+struct Personaje *motor_personaje;
 static uint8_t *roms;
 
 const int tablaDespOri[4][2] = { { +1, 0 }, { 0, -1 }, { -1, 0 }, { 0, +1 } };
@@ -83,9 +84,10 @@ int motor_cambio_pantalla(Entidad *p, int forzar) {
     if (motor.posXPantalla != 0x20) motor.pantallaIluminada = 0;
     else motor.pantallaIluminada = motor.posYPantalla == 0x60;                     /* the mirror's room */
   }
+  if (motor.numSprites > SPR_LUZ) motor.sprites[SPR_LUZ]->esVisible = 0;
   motor.numPantalla = roms[mapa_planta[motor_planta(motor.alturaBasePantalla)] +
                            (motor.posYPantalla | (motor.posXPantalla >> 4 & 0x0f))];
-  rejilla_rellena(p);
+  rejilla_rellena(&motor.rejilla, p);
   int xs = motor.posXPantalla >> 4 & 1, ys = motor.posYPantalla >> 4 & 1;
   motor.oriCamara = (xs << 1) | (xs ^ ys);
   return 1;
@@ -99,27 +101,32 @@ void motor_dibuja_pantalla(void) {
   motor.hayQueRedibujar = 0;
 }
 
-void motor_dibuja_sprites(void) {
-  if (!motor.pantallaIluminada) {                      /* a dark room: nothing is drawn */
+/* adsoConLuz: Adso is seen and carries the lamp (MotorGrafico::dibujaSprites) */
+void motor_dibuja_sprites(int adsoConLuz) {
+  if (!motor.pantallaIluminada) {                      /* a dark room: only what the lamp lights */
     for (int i = 0; i < motor.numSprites; i++) if (motor.sprites[i]->esVisible) motor.sprites[i]->haCambiado = 0;
-    return;
+    if (adsoConLuz && motor.numSprites > SPR_LUZ) {
+      Sprite *l = motor.sprites[SPR_LUZ];
+      l->esVisible = 1; l->haCambiado = 1;
+      l->profundidad = 0x3c;                           /* the last one drawn */
+    }
   }
   sprites_mezcla(motor.sprites, motor.numSprites);
 }
 
 /* ------------------------------------------------------------------ the height grid */
-static void fija_altura(int x, int y, int h) {
-  y -= motor.minPosY; x -= motor.minPosX;
+static void fija_altura(Rejilla *r, int x, int y, int h) {
+  y -= r->minPosY; x -= r->minPosX;
   if (y < 0 || y >= 24 || x < 0 || x >= 24) return;
-  motor.bufAlturas[y][x] = (uint8_t)h;
+  r->bufAlturas[y][x] = (uint8_t)h;
 }
 
-void rejilla_rellena(Entidad *e) {
-  memset(motor.bufAlturas, 0, sizeof motor.bufAlturas);
-  motor.minPosX = (e->posX & 0xf0) - 4;
-  motor.minPosY = (e->posY & 0xf0) - 4;
-  motor.minAltura = motor_altura_base_planta(e->altura);
-  const uint8_t *d = roms + alturas_planta[motor_planta(motor.minAltura)];
+void rejilla_rellena(Rejilla *r, Entidad *e) {
+  memset(r->bufAlturas, 0, sizeof r->bufAlturas);
+  r->minPosX = (e->posX & 0xf0) - 4;
+  r->minPosY = (e->posY & 0xf0) - 4;
+  r->minAltura = motor_altura_base_planta(e->altura);
+  const uint8_t *d = roms + alturas_planta[motor_planta(r->minAltura)];
   static const int incr[4][2] = { { 1, 0 }, { 0, -1 }, { -1, 0 }, { 0, 1 } };
   while (*d != 0xff) {
     int tipo = d[0];
@@ -129,13 +136,13 @@ void rejilla_rellena(Entidad *e) {
     int h = tipo >> 4 & 0x0f, x = d[1], y = d[2];
     d += (tipo & 8) ? 5 : 4;
     lx++; ly++;
-    int dx = x - motor.minPosX, dy = y - motor.minPosY;
+    int dx = x - r->minPosX, dy = y - r->minPosY;
     if (dx < 0 ? -dx >= lx : dx >= 24) continue;                    /* outside the grid */
     if (dy < 0 ? -dy >= ly : dy >= 24) continue;
     if ((tipo & 7) != 5) {                                            /* slopes */
       for (int j = 0; j < ly; j++) {
         int h0 = h;
-        for (int i = 0; i < lx; i++) { fija_altura(x + i, y + j, h); h += incr[(tipo & 7) - 1][0]; }
+        for (int i = 0; i < lx; i++) { fija_altura(r, x + i, y + j, h); h += incr[(tipo & 7) - 1][0]; }
         h = h0 + incr[(tipo & 7) - 1][1];
       }
     } else {                                                          /* a flat block, clipped */
@@ -143,54 +150,56 @@ void rejilla_rellena(Entidad *e) {
       else { x = dx; if (dx + lx > 24) lx -= dx + lx - 24; }
       if (dy < 0) { y = 0; ly = (dy + ly > 24) ? 24 : ly + dy; }
       else { y = dy; if (dy + ly > 24) ly -= dy + ly - 24; }
-      for (int j = 0; j < ly; j++) for (int i = 0; i < lx; i++) motor.bufAlturas[y + j][x + i] = (uint8_t)h;
+      for (int j = 0; j < ly; j++) for (int i = 0; i < lx; i++) r->bufAlturas[y + j][x + i] = (uint8_t)h;
     }
   }
 }
 
-int rejilla_pos(int posX, int posY, int *rx, int *ry) {
-  *rx = posX - motor.minPosX;
+int rejilla_pos(Rejilla *r, int posX, int posY, int *rx, int *ry) {
+  *rx = posX - r->minPosX;
   if (*rx < 2 || *rx >= 22) return 0;
-  *ry = posY - motor.minPosY;
+  *ry = posY - r->minPosY;
   if (*ry < 2 || *ry >= 22) return 0;
   return 1;
 }
 
-int rejilla_central(Entidad *e, int *rx, int *ry) {
-  if (motor_altura_base_planta(e->altura) != motor.minAltura) return 0;
-  return rejilla_pos(e->posX, e->posY, rx, ry);
+int rejilla_central(Rejilla *r, Entidad *e, int *rx, int *ry) {
+  if (motor_altura_base_planta(e->altura) != r->minAltura) return 0;
+  return rejilla_pos(r, e->posX, e->posY, rx, ry);
 }
 
-/* the height differences of the two positions ahead, and the step; 0 if off the grid */
-int rejilla_avance(Entidad *e, int enDesnivel, int *dif1, int *dif2, int *avX, int *avY) {
+int rejilla_avance(Rejilla *r, Entidad *e, int enDesnivel, int local, int *dif1, int *dif2, int *avX, int *avY) {
   static const int calc[4][8] = {
     {  0, +1,  -1,  0,  +1, -2,  +2, -1 },
     { +1,  0,   0, +1,  -2, -2,  -1, -2 },
     {  0, -1,  +1,  0,  -2, +1,  -2, +1 },
     { -1,  0,   0, -1,  +1, +1,  +1, +2 },
   };
-  if (motor_altura_base_planta(e->altura) != motor.minAltura) return 0;
-  int local = e->altura - motor_altura_base_planta(e->altura), x, y;
-  if (!rejilla_central(e, &x, &y)) return 0;
+  if (local < 0) {
+    if (motor_altura_base_planta(e->altura) != r->minAltura) return 0;
+    local = e->altura - motor_altura_base_planta(e->altura);
+  }
+  int x, y;
+  if (!rejilla_central(r, e, &x, &y)) return 0;
   const int *c = calc[e->orientacion];
   int ini = enDesnivel ? 6 : 4;
   x += c[ini]; y += c[ini + 1];
   for (int j = 0; j < 4; j++) {
     int ox = x, oy = y;
     for (int i = 0; i < 4; i++) {
-      int a = (x >= 0 && x < 24 && y >= 0 && y < 24) ? motor.bufAlturas[y][x] : 0;
-      motor.bufCalculoAvance[j][i] = (a < 0x10) ? a - local : (a & 0x30);
+      int a = (x >= 0 && x < 24 && y >= 0 && y < 24) ? r->bufAlturas[y][x] : 0;
+      r->bufCalculoAvance[j][i] = (a < 0x10) ? a - local : (a & 0x30);
       x += c[0]; y += c[1];
     }
     x = ox + c[2]; y = oy + c[3];
   }
   if (!enDesnivel) {
-    *dif1 = motor.bufCalculoAvance[0][1];
-    *dif2 = motor.bufCalculoAvance[0][2];
+    *dif1 = r->bufCalculoAvance[0][1];
+    *dif2 = r->bufCalculoAvance[0][2];
     if (*dif1 != *dif2) *dif1 = 2;                      /* not the same height: can't go */
   } else {
-    *dif1 = motor.bufCalculoAvance[1][1];
-    *dif2 = motor.bufCalculoAvance[0][1];
+    *dif1 = r->bufCalculoAvance[1][1];
+    *dif2 = r->bufCalculoAvance[0][1];
   }
   *avX = tablaDespOri[e->orientacion][0];
   *avY = tablaDespOri[e->orientacion][1];
