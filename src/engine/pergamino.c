@@ -14,7 +14,12 @@
 static const uint8_t *roms;
 static int salir;                     /* the player asked to leave */
 
-static void espera(int ms) { if (!salir && plat_sleep(ms)) salir = 1; }
+static void espera(int ms) {
+  if (salir) return;
+  if (plat_sleep(ms)) salir = 1;
+  plat_input_update();
+  if (plat_held(IN_QUIT)) salir = 1;
+}
 
 static void rect(int x, int y, int w, int h, int ink) {
   for (int j = y; j < y + h; j++) for (int i = x; i < x + w; i++) cpc_mode1(i, j, ink);

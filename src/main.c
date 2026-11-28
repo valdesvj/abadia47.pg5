@@ -20,6 +20,7 @@
 #include "screen.h"
 #include "engine/pergamino.h"
 #include "engine/generador.h"
+#include "engine/juego.h"
 
 #define DIR      "/ABADIA47"
 #define DSK_PATH DIR "/ABADIA.DSK"
@@ -150,7 +151,7 @@ static void manuscript(void) {
 static void rooms(void) {
   if (cpc_init() || screen_init()) { strcpy(status, "no memory for the picture"); return; }
   uint8_t *roms = image + 0x4000;
-  gen_init(roms);
+  if (gen_init(roms)) { strcpy(status, "no memory for the rooms"); return; }
   lcd_clear_buf();
   lcd_refresh();
   screen_invalidate();
@@ -163,11 +164,13 @@ static void rooms(void) {
     gen_genera(roms + gen_dir_pantalla(n) + 1);
     gen_dibuja(0);
     screen_render();
-    char s[40];
-    sprintf(s, "Room %d of %d", n, total);
-    lcd_fill_rect(0, 0, LCD_X, 20, 0);
-    text(4, 0, s, 0);
-    lcd_refresh();
+    if (screen_get_scale() == SCALE_ONE) {           /* the room's number, where the picture leaves room */
+      char s[40];
+      sprintf(s, "Room %d of %d   0: full screen", n, total);
+      lcd_fill_rect(0, 0, LCD_X, 20, 0);
+      text(4, 0, s, 0);
+      lcd_refresh();
+    }
     int k;
     for (;;) {
       if (key_empty()) { sys_timer_start(0, 500); CLR_ST(STAT_RUNNING); sys_sleep(); }
@@ -176,10 +179,22 @@ static void rooms(void) {
       if (k > 0) break;
     }
     if (k == KEY_EXIT) break;
+    if (k == KEY_0) { screen_scale(screen_get_scale() == SCALE_FULL ? SCALE_ONE : SCALE_FULL); lcd_clear_buf(); lcd_refresh(); }
     if (k == KEY_DOWN || k == KEY_6) n = (n + 1) % total;
     if (k == KEY_UP || k == KEY_4) n = (n + total - 1) % total;
   }
   wait_for_key_release(-1);
+}
+
+/* Guillermo walks through the abbey: 8 walk, 4 6 turn, EXIT back */
+static void walk(void) {
+  if (cpc_init() || screen_init() || juego_init(image + 0x4000)) { strcpy(status, "no memory for the game"); return; }
+  lcd_clear_buf();
+  lcd_refresh();
+  screen_invalidate();
+  juego_paseo();
+  wait_for_key_release(-1);
+  while (!key_empty()) key_pop();
 }
 
 static int pick_ok;
@@ -211,7 +226,7 @@ static void draw(int ok) {
     text(4, 118, "to the folder ABADIA47 or the root.", 0);
     text(4, 147, "F1: pick a .dsk. The game is not included.", 0);
   }
-  const char *keys[] = { "FILE", ok ? "TITLE" : "", ok ? "MANUS" : "", ok ? "ROOMS" : "", "", "EXIT" };
+  const char *keys[] = { "FILE", ok ? "TITLE" : "", ok ? "MANUS" : "", ok ? "ROOMS" : "", ok ? "WALK" : "", "EXIT" };
   lcd_draw_menu_keys(keys);
   lcd_refresh();
 }
@@ -237,11 +252,13 @@ void program_main(void) {
     if (ok && k == KEY_F2) title();
     if (ok && k == KEY_F3) manuscript();
     if (ok && k == KEY_F4) rooms();
+    if (ok && k == KEY_F5) walk();
     if (ok && k == KEY_DOWN) frase = (frase + 1) % FRASES_N;
     if (ok && k == KEY_UP)   frase = (frase + FRASES_N - 1) % FRASES_N;
   }
   free(image);
   cpc_free();
   screen_free();
+  juego_free();
   SET_ST(STAT_PGM_END);
 }

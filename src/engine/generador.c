@@ -10,12 +10,13 @@
  * 0xec call, 0xe4 call keeping the tiles, ...) that places tiles in the 16x20 buffer, each with the depth that will
  * later hide the characters behind it.
  */
+#include <stdlib.h>
 #include <string.h>
 #include "cpc.h"
 #include "plat.h"
 #include "generador.h"
 
-TileInfo gen_tiles[20][16];
+TileInfo (*gen_tiles)[16];
 
 static uint8_t *roms;
 static int mascaras[4][4];       /* and/or masks to mix each ink with the picture */
@@ -269,12 +270,16 @@ void gen_dibuja(int animado) {
 }
 
 void gen_limpia(int ink) {
-  memset(gen_tiles, 0, sizeof gen_tiles);
+  memset(gen_tiles, 0, sizeof(TileInfo) * 20 * 16);
   for (int j = 0; j < 160; j++) for (int i = 32; i < 32 + 256; i++) cpc_mode1(i, j, ink);
 }
 
-void gen_init(uint8_t *r) {
+void gen_free(void) { free(gen_tiles); gen_tiles = NULL; }
+
+int gen_init(uint8_t *r) {
   roms = r;
+  if (!gen_tiles) gen_tiles = calloc(20, sizeof *gen_tiles);
+  if (!gen_tiles) return -1;
   ops_x[0] = ops_x[1] = ops_x[2] = 1; ops_x[3] = 0;
   cambio_coord = 0;
   for (int i = 0; i < 4; i++) {
@@ -284,4 +289,7 @@ void gen_init(uint8_t *r) {
     mascaras[2][i] = (b1 << 1) | (b1 & b0);                               /* or:  0 0 2 3 */
     mascaras[3][i] = (((b1 ^ b0) & b0) << 1) | ((b1 ^ b0) & b0);          /* and: 0 3 0 0 */
   }
+  return 0;
 }
+
+int gen_mascara(int tabla, int ink) { return mascaras[tabla][ink & 3]; }

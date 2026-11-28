@@ -9,7 +9,7 @@
 /* the player's controls, as VIGASOCO's (Controles) */
 enum { IN_UP, IN_DOWN, IN_LEFT, IN_RIGHT, IN_BUTTON1, IN_BUTTON2, IN_SPACE, IN_QUIT, IN_N };
 
-/* waits ms milliseconds, showing the picture and reading the keys; 1 if the player asked to leave (EXIT) */
+/* shows the picture and waits ms milliseconds; 1 if the calculator is switching off */
 int  plat_sleep(int ms);
 /* the controls as they are now, and whether a control went down since the last plat_input_update */
 void plat_input_update(void);

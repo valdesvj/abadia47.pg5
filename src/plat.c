@@ -47,11 +47,8 @@ int plat_pressed(int in) { return held[in] && !prev[in]; }
 int plat_sleep(int ms) {
   screen_render();
   uint32_t end = sys_current_ms() + (uint32_t)ms;
-  for (;;) {
+  for (;;) {                                  /* the keys are read by plat_input_update only (once a frame) */
     if (ST(STAT_PGM_END) || ST(STAT_SUSPENDED)) return 1;
-    int k1 = 0, k2 = 0;
-    __sysfn_read_key(&k1, &k2);
-    if (k1 == KEY_EXIT || k2 == KEY_EXIT) return 1;
     int32_t left = (int32_t)(end - sys_current_ms());
     if (left <= 0) return 0;
     sys_delay(left > 10 ? 10 : (uint32_t)left);

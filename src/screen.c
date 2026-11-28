@@ -19,6 +19,24 @@ static uint8_t ibit[16][2][2];              /* ink, x parity, y parity -> 1 = bl
 static uint8_t xbyte[LCD_X], xbit[LCD_X];   /* pixel -> byte and bit mask in lcd_line_addr() */
 static int ink_val;                         /* the bit value of a black pixel */
 static int learnt;
+static int scale = SCALE_FULL, X0 = 8, Y0 = 0, W = 384, H = 240;
+static uint16_t srcx[LCD_X];                /* LCD column (from X0) -> picture column */
+static uint8_t srcy[LCD_Y];                 /* LCD line (from Y0) -> picture line */
+
+static void make_maps(void) {
+  for (int i = 0; i < W; i++) srcx[i] = (uint16_t)(scale == SCALE_FULL ? i * 5 / 6 : i);
+  for (int j = 0; j < H; j++) srcy[j] = (uint8_t)(scale == SCALE_FULL ? j * 5 / 6 : j);
+}
+
+void screen_scale(int s) {
+  scale = s;
+  if (s == SCALE_ONE) { X0 = 40; Y0 = 20; W = CPC_W; H = CPC_H; }
+  else { X0 = 8; Y0 = 0; W = 384; H = 240; }
+  make_maps();
+  valid = 0;
+}
+
+int screen_get_scale(void) { return scale; }
 
 /* ------------------------------------------------------------------ the LCD buffer's layout */
 static int find_bit(int x, int y, int *byte, int *bit, int *val) {
@@ -91,6 +109,7 @@ int screen_init(void) {
   if (!last) last = malloc(CPC_W * CPC_H);
   if (!last) return -1;
   if (!learnt) learnt = learn();
+  make_maps();
   valid = 0;
   return 0;
 }
@@ -99,13 +118,13 @@ void screen_free(void) { free(last); last = NULL; }
 void screen_invalidate(void) { valid = 0; }
 
 /* ------------------------------------------------------------------ a frame */
-static void put_line(int r) {
-  const uint8_t *row = cpc_ink + r * CPC_W;
-  int y = SCR_Y + r, yo = y & 1;
-  uint8_t *p = lcd_line_addr(y);
-  for (int i = 0; i < CPC_W; i++) {
-    int x = SCR_X + i;
-    if (ibit[row[i] & 15][x & 1][yo] == ink_val) p[xbyte[x]] |= xbit[x]; else p[xbyte[x]] &= (uint8_t)~xbit[x];
+static void put_line(int y) {                   /* LCD line Y0 + y from its picture line */
+  const uint8_t *row = cpc_ink + srcy[y] * CPC_W;
+  int ly = Y0 + y, yo = ly & 1;
+  uint8_t *p = lcd_line_addr(ly);
+  for (int i = 0; i < W; i++) {
+    int x = X0 + i;
+    if (ibit[row[srcx[i]] & 15][x & 1][yo] == ink_val) p[xbyte[x]] |= xbit[x]; else p[xbyte[x]] &= (uint8_t)~xbit[x];
   }
 }
 
@@ -113,17 +132,19 @@ int screen_render(void) {
   if (!last || !cpc_ink) return 0;
   if (cpc_palette_version != pal_version || !valid) { make_greys(); valid = 0; }
   lcd_refresh_wait();
+  static uint8_t changed[CPC_H];
+  for (int r = 0; r < CPC_H; r++) {
+    changed[r] = !valid || memcmp(cpc_ink + r * CPC_W, last + r * CPC_W, CPC_W);
+    if (changed[r]) memcpy(last + r * CPC_W, cpc_ink + r * CPC_W, CPC_W);
+  }
   int first = -1, lines = 0;
-  for (int r = 0; r <= CPC_H; r++) {
-    int changed = r < CPC_H && (!valid || memcmp(cpc_ink + r * CPC_W, last + r * CPC_W, CPC_W));
-    if (changed) {
-      memcpy(last + r * CPC_W, cpc_ink + r * CPC_W, CPC_W);
-      put_line(r);
-      if (first < 0) first = r;
-    } else if (first >= 0) {                     /* send the band of changed lines */
+  for (int y = 0; y <= H; y++) {
+    int ch = y < H && changed[srcy[y]];
+    if (ch) { put_line(y); if (first < 0) first = y; }
+    else if (first >= 0) {                       /* send the band of changed lines */
       if (lines) lcd_refresh_wait();
-      lcd_refresh_lines(SCR_Y + first, r - first);
-      lines += r - first;
+      lcd_refresh_lines(Y0 + first, y - first);
+      lines += y - first;
       first = -1;
     }
   }

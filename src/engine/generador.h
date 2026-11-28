@@ -15,9 +15,10 @@ typedef struct {
   uint8_t tile[GEN_NIVELES];     /* tile number */
 } TileInfo;
 
-extern TileInfo gen_tiles[20][16];   /* the tile buffer: 16x20 tiles of 16x8 pixels, the play area */
+extern TileInfo (*gen_tiles)[16];    /* the tile buffer: 16x20 tiles of 16x8 pixels, the play area (heap) */
 
-void gen_init(uint8_t *roms);
+int  gen_init(uint8_t *roms);         /* 0 ok, -1 no memory */
+void gen_free(void);
 void gen_limpia(int ink);            /* empties the tile buffer and fills the play area */
 void gen_genera(const uint8_t *datos);     /* builds a room's blocks into the tile buffer */
 void gen_dibuja(int animado);        /* the tile buffer onto the picture (from the centre out, as the game) */
