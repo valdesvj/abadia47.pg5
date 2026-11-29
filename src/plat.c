@@ -7,6 +7,7 @@
  *     4 5 6        the arrows up and down too
  *     1 2 3
  *   ENTER, R/S  button 1 (and skips the manuscript)    x  button 2    .  space
+ *   + -         yes / no (Adso: "sleep? S:N")
  *   0           zoom: the room alone x1.5, the whole picture x1.2 (the scoreboard), 1:1
  *   EXIT        leave
  * The calculator reads two keys at once: a direction and a button.
@@ -32,6 +33,8 @@ static void one(int k, uint8_t *h) {
   case KEY_0:                           h[IN_ZOOM] = 1; break;
   case KEY_DOT:                         h[IN_SPACE] = 1; break;
   case KEY_EXIT:                        h[IN_QUIT] = 1; break;
+  case KEY_ADD:                         h[IN_YES] = 1; break;
+  case KEY_SUB:                         h[IN_NO] = 1; break;
   default: break;
   }
 }
@@ -74,3 +77,5 @@ void plat_zoom(void) {
   lcd_clear_buf();
   lcd_refresh();
 }
+
+uint32_t plat_ms(void) { return sys_current_ms(); }

@@ -69,11 +69,13 @@ static void amplia_dim_viejo(Sprite *s) {
 }
 
 /* the visible part of sprite s into the area of spr */
+const uint8_t *monje_linea(const Sprite *s, int linea, int x);   /* ia.c */
+
 static void dibuja(Sprite *s, Sprite *spr, int lx, int ly, int d1x, int d2x, int d1y, int d2y) {
   int src = s->despGfx + d2y * s->ancho + d2x;
   int dst = spr->despBuffer + (d1y * spr->anchoFinal + d1x) * 4;
   for (int y = 0; y < ly; y++, src += s->ancho, dst += spr->anchoFinal * 4) {
-    const uint8_t *p = abadia_roms + src;
+    const uint8_t *p = s->monje ? monje_linea(s, d2y + y, d2x) : abadia_roms + src;
     uint8_t *q = buf + dst;
     for (int x = 0; x < lx; x++, p++)
       for (int k = 0; k < 4; k++, q++) { int c = cpc_unpack1(*p, k); if (c) *q = (uint8_t)c; }

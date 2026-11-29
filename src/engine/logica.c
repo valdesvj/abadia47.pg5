@@ -1,0 +1,255 @@
+/*
+ * ABADIA47 - the game's logic. See logica.h.
+ * C translation of VIGASOCO's Abadia driver (Logica.cpp) by Manuel Abadia, (c) 2003-2005 the VIGASOCO Project Team -
+ * VIGASOCO's licence (LICENSE), credits in NOTICE. The starting data are read where the game keeps them:
+ *   0x3036  the characters' table (15 bytes each; x, y, height at +2, +3, +4)
+ *   0x2dd9  the doors each may open      the places: adso.c, monjes.c
+ */
+#include <string.h>
+#include "cpc.h"
+#include "plat.h"
+#include "motor.h"
+#include "generador.h"
+#include "entidades.h"
+#include "buscador.h"
+#include "personajes.h"
+#include "marcador.h"
+#include "musica.h"
+#include "frases.h"
+#include "logica.h"
+
+Logica logica;
+extern uint8_t *abadia_roms;
+
+void lugares_lee(const uint8_t *roms, int dir, Entidad *l, int n) {
+  for (int i = 0; i < n; i++, dir += 3) {
+    l[i] = (Entidad){ 0 };
+    l[i].posX = roms[dir];
+    l[i].posY = roms[dir + 1];
+    l[i].orientacion = roms[dir + 2] >> 6;
+    l[i].altura = roms[dir + 2] & 0x3f;
+  }
+}
+
+void gen_limpia_pantalla(int ink) {
+  for (int j = 0; j < 160; j++) for (int i = 32; i < 32 + 256; i++) cpc_mode1(i, j, ink);
+}
+
+/* ------------------------------------------------------------------ start (Logica::inicia) */
+void logica_inicia(uint8_t *roms) {
+  Personaje **p = logica.personajes;
+  for (int i = 0; i < NUM_PERSONAJES; i++) {
+    if (!p[i]) continue;
+    p[i]->contadorAnimacion = 0;
+    p[i]->e.orientacion = DERECHA;
+    p[i]->bajando = p[i]->giradoEnDesnivel = p[i]->enDesnivel = 0;
+    p[i]->estado = 0;
+    if (i) {
+      PersonajeIA *c = (PersonajeIA *)p[i];
+      c->numBitAcciones = 0; c->pensarNuevoMovimiento = 0; c->posAcciones = 0; c->bufAcciones[0] = 0x10;
+      c->aDondeHaLlegado = -6;
+    }
+    p[i]->permisosPuertas = ent_permisos_iniciales(roms, i);
+    if (i >= 2 && i < 6) {                             /* the monks' starting positions: the characters' table */
+      const uint8_t *t = roms + 0x3036 + 15 * i;
+      p[i]->e.posX = t[2]; p[i]->e.posY = t[3]; p[i]->e.altura = t[4];
+    }
+  }
+  Personaje *g = p[0];
+  g->objetos = GAFAS;
+  g->mascaraObjetos = LIBRO | GUANTES | GAFAS | PERGAMINO | LLAVE1 | LLAVE2;
+  g->e.posX = 0x88; g->e.posY = 0xa8; g->e.altura = 0;  /* placed by the game's code, as VIGASOCO */
+  g->incrPosY = 2;
+  if (p[1]) {
+    p[1]->valorPosicion = 0x20;
+    p[1]->mascaraObjetos = LLAVE3 | LAMPARA;
+    p[1]->objetos = 0;
+    p[1]->e.posX = g->e.posX - 2; p[1]->e.posY = g->e.posY + 2; p[1]->e.altura = g->e.altura;
+    ((PersonajeIA *)p[1])->aDondeHaLlegado = -1;
+  }
+  if (p[2]) p[2]->mascaraObjetos = LLAVE3 | LAMPARA;
+  if (p[3]) { p[3]->mascaraObjetos = PERGAMINO; p[3]->puedeQuitarObjetos = 1; }
+  logica.dia = 1;
+  logica.momentoDia = NONA;
+  logica.duracionMomentoDia = 0;
+  logica.avanzarMomentoDia = 0;
+  logica.obsequium = 31;
+  logica.haFracasado = logica.investigacionCompleta = 0;
+  logica.bonus = 0;
+  logica.mascaraPuertas = 0xef;
+  logica.seAcabaLaNoche = logica.haAmanecido = logica.usandoLampara = 0;
+  logica.lamparaDesaparecida = 1;
+  logica.tiempoUsoLampara = logica.cambioEstadoLampara = logica.cntTiempoAOscuras = 0;
+  logica.cntLeeLibroSinGuantes = 0;
+  logica.pergaminoGuardado = 0;
+  logica.hayMovimiento = 0;
+  logica.cntMovimiento = 0;
+  logica.numPersonajeCamara = logica.opcionPersonajeCamara = 0;
+  logica.espejoCerrado = 1;
+  logica.numeroRomano = 0;
+  buscador.generadoCamino = 0;
+}
+
+/* ------------------------------------------------------------------ each frame */
+void logica_lectura_libro(void) {
+  Personaje *g = logica.personajes[0];
+  if (!(g->objetos & LIBRO) || (g->objetos & GUANTES)) return;
+  if ((++logica.cntLeeLibroSinGuantes & 0xff) == 0) {  /* the poisoned pages */
+    g->estado = g->e.sprite->posYPant / 2;
+    g->incrPosY = -2;
+    logica.haFracasado = 1;
+    frases_muestra(0x22);
+  }
+}
+
+static void fin_momento_dia(void) {
+  if (logica.duracionMomentoDia && --logica.duracionMomentoDia == 0) marcador_avanza_momento();
+}
+
+static void fin_lampara(void) {
+  Personaje *a = logica.personajes[1];
+  if (!a || !(a->objetos & LAMPARA) || !logica.usandoLampara || motor.pantallaIluminada) return;
+  if ((++logica.tiempoUsoLampara & 0xff) || logica.cambioEstadoLampara) return;
+  int h = (logica.tiempoUsoLampara >> 8) & 0xff;
+  if (h == 3) logica.cambioEstadoLampara = 1;
+  else if (h == 6) logica.cambioEstadoLampara = 2;
+}
+
+static void fin_noche(void) {
+  logica.seAcabaLaNoche = 0;
+  if (!logica.duracionMomentoDia) return;
+  if (!(logica.duracionMomentoDia & 0xff) && logica.momentoDia == NOCHE) {
+    int h = (logica.duracionMomentoDia >> 8) & 0xff;
+    if (h == 2) logica.seAcabaLaNoche = 1;
+    else if (h == 0) logica.haAmanecido = 1;
+  }
+}
+
+void logica_tiempo(void) { fin_momento_dia(); fin_lampara(); fin_noche(); }
+
+void acciones_ejecuta(void);                           /* acciones.c */
+
+void logica_acciones_momento(void) {
+  frases_actualiza_estado();
+  Personaje *seguido = logica.personajes[logica.numPersonajeCamara & 7];
+  if (seguido->contadorAnimacion & 1) return;
+  if (!logica.avanzarMomentoDia) { acciones_ejecuta(); return; }
+  if (frases_mostrando()) return;
+  logica.avanzarMomentoDia = 0;
+  marcador_avanza_momento();
+  acciones_ejecuta();
+}
+
+void logica_reinicia_lampara(void) {
+  Personaje *m = logica.personajes[2], *a = logica.personajes[1];
+  if (!(m->objetos & LAMPARA) && logica.tiempoUsoLampara == 0) return;
+  logica.tiempoUsoLampara = 0;
+  logica.usandoLampara = 0;
+  a->objetos &= ~LAMPARA;
+  m->objetos &= ~LAMPARA;
+  logica.lamparaDesaparecida = 1;
+  Objeto *o = &objetos[7];
+  o->seHaCogido = o->seEstaCogiendo = 0;
+  o->personaje = 0;
+  o->e.posX = o->e.posY = o->e.altura = 0;
+  o->e.orientacion = DERECHA;
+}
+
+/* the camera follows Guillermo, or the character something is happening to when he stands still */
+void logica_camara(void) {
+  if (plat_held(IN_UP) || plat_held(IN_LEFT) || plat_held(IN_RIGHT)) {
+    logica.numPersonajeCamara = 0;
+    logica.cntMovimiento = 0;
+  } else if (++logica.cntMovimiento >= 0x32) {
+    if (logica.numPersonajeCamara != logica.opcionPersonajeCamara) {
+      logica.numPersonajeCamara = logica.opcionPersonajeCamara;
+      logica.cntMovimiento = logica.opcionPersonajeCamara;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ objects */
+static void coger_objetos(void) {
+  for (int i = 0; i < NUM_PERSONAJES; i++) {
+    Personaje *p = logica.personajes[i];
+    if (!p) continue;
+    p->contadorObjetos--;
+    if (p->contadorObjetos != -1) return;             /* as the game: stops at the first busy one */
+    p->contadorObjetos++;
+    int aCoger = (p->mascaraObjetos ^ p->objetos) & p->mascaraObjetos;
+    int m = 1 << NUM_OBJETOS;
+    for (int j = 0; j < NUM_OBJETOS; j++) {
+      m >>= 1;
+      if (!(aCoger & m)) continue;
+      if (objeto_cogido_por(&objetos[j], p, m)) break;
+    }
+  }
+}
+
+/* the first object carried that can be left in front of the character (Personaje::puedeDejarObjeto); -1 none */
+static int puede_dejar(Personaje *p, int *xo, int *yo, int *ho) {
+  int m = 1 << NUM_OBJETOS;
+  p->contadorObjetos--;
+  if (p->contadorObjetos != -1) return -1;
+  p->contadorObjetos++;
+  for (int i = 0; i < NUM_OBJETOS; i++) {
+    m >>= 1;
+    if (!(p->objetos & m)) continue;
+    *xo = p->e.posX + 2 * tablaDespOri[p->e.orientacion][0];
+    *yo = p->e.posY + 2 * tablaDespOri[p->e.orientacion][1];
+    *ho = p->e.altura;
+    int base = motor_altura_base_planta(p->e.altura), rel = p->e.altura - base, aqui = 0;
+    if (base == motor.rejilla.minAltura) {
+      int x, y;
+      if (rejilla_pos(&motor.rejilla, *xo, *yo, &x, &y)) {
+        uint8_t (*b)[24] = motor.rejilla.bufAlturas;
+        int h = b[y][x];
+        if (h & 0xf0) return -1;
+        h &= 0x0f;
+        if (h >= 0x0d || h - rel >= 5) return -1;
+        if (h != b[y][x - 1] || h != b[y - 1][x] || h != b[y - 1][x - 1]) return -1;
+        *ho = motor.rejilla.minAltura + h;
+        aqui = 1;
+      }
+    }
+    if (!aqui) { *xo = p->e.posX; *yo = p->e.posY; *ho = p->e.altura; }
+    return i;
+  }
+  return -1;
+}
+
+static void deja_objeto(Personaje *p) {
+  int x, y, h, n = puede_dejar(p, &x, &y, &h);
+  if (n != -1) objeto_deja(&objetos[n], p, 1 << (NUM_OBJETOS - 1 - n), x, y, h);
+}
+
+void logica_coger_dejar(void) {
+  Personaje *g = logica.personajes[0], *a = logica.personajes[1];
+  int og = g->objetos, oa = a ? a->objetos : 0;
+  coger_objetos();
+  if (plat_held(IN_BUTTON1)) deja_objeto(g);
+  g->permisosPuertas |= ((g->objetos & LLAVE1) >> 3) | (g->objetos & LLAVE2);
+  if (a) a->permisosPuertas = (a->permisosPuertas & 0xef) | ((a->objetos & LLAVE3) << 3);
+  int dif = g->objetos ^ og;
+  if ((dif & (PERGAMINO | GAFAS)) && (g->objetos & (PERGAMINO | GAFAS)) == (PERGAMINO | GAFAS)) logica_numero_romano();
+  if (og != g->objetos) {
+    plat_sound(g->objetos > og ? SFX_COGER : SFX_DEJAR);
+    marcador_dibuja_objetos(g->objetos, dif);
+  }
+  if (a && oa != a->objetos) plat_sound(SFX_COGER);
+  for (int i = 0; i < NUM_OBJETOS; i++) objetos[i].seEstaCogiendo = 0;
+}
+
+/* the manuscript's numeral (Logica::generaNumeroRomano): written into the game's word 6, as the original */
+void logica_numero_romano(void) {
+  static const char *tabla[3] = { "IXX", "XIX", "XXI" };
+  if (logica.numeroRomano == 0) {
+    logica.numeroRomano = (int)(plat_ms() & 3);
+    if (logica.numeroRomano == 0) logica.numeroRomano = 1;
+    uint8_t *roms = abadia_roms;
+    int w = 0xb580;
+    for (int n = 0; n < 6; n++) { while (!(roms[w] & 0x80)) w++; w++; }
+    for (int i = 0; i < 3; i++) roms[w + i] = (uint8_t)(tabla[logica.numeroRomano - 1][i] | (i == 2 ? 0x80 : 0));
+  }
+  frases_muestra(0x00);
+}

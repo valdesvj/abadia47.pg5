@@ -20,6 +20,7 @@ typedef struct Sprite {
   int posXTile, posYTile, anchoFinal, altoFinal;     /* the area redrawn, widened to whole tiles */
   int despBuffer;                  /* its place in the mixing buffer */
   int posXLocal, posYLocal;        /* in the camera's coordinates */
+  struct PersonajeIA *monje;       /* a monk: its face over its habit (ia.c) */
 } Sprite;
 
 /* a thing of the game with a position and a sprite (EntidadJuego): characters, doors, objects */
@@ -30,14 +31,19 @@ typedef struct Entidad {
 
 #define MAX_SPRITES 28        /* 8 characters, 7 doors, 8 objects, 2 reflections, the light */
 
+/* a height grid: 24x24 around a room; < 0x10 a height, 0x10 / 0x20 a character there; the path finder uses
+   bits 6 and 7 while it searches (RejillaPantalla) */
+typedef struct Rejilla {
+  uint8_t bufAlturas[24][24];
+  int minPosX, minPosY, minAltura;
+  int bufCalculoAvance[4][4];
+} Rejilla;
+
 typedef struct Motor {
   int posXPantalla, posYPantalla, alturaBasePantalla;   /* the room shown, in world coordinates */
   int pantallaIluminada, hayQueRedibujar;
   int numPantalla, oriCamara;
-  /* the height grid: 24x24 around the room; < 0x10 a height, 0x10 / 0x20 a character there */
-  uint8_t bufAlturas[24][24];
-  int minPosX, minPosY, minAltura;
-  int bufCalculoAvance[4][4];
+  Rejilla rejilla;                  /* the grid of the room shown */
   Sprite *sprites[MAX_SPRITES];
   int numSprites;
 } Motor;
@@ -56,11 +62,12 @@ int  motor_cambio_pantalla(Entidad *seguido, int forzar);
 void motor_dibuja_pantalla(void);
 void motor_dibuja_sprites(void);
 
-/* the height grid */
-void rejilla_rellena(Entidad *e);
-int  rejilla_pos(int posX, int posY, int *rx, int *ry);
-int  rejilla_central(Entidad *e, int *rx, int *ry);
-int  rejilla_avance(Entidad *e, int enDesnivel, int *dif1, int *dif2, int *avX, int *avY);
+/* a height grid */
+void rejilla_rellena(Rejilla *r, Entidad *e);
+int  rejilla_pos(Rejilla *r, int posX, int posY, int *rx, int *ry);
+int  rejilla_central(Rejilla *r, Entidad *e, int *rx, int *ry);
+int  rejilla_avance(Rejilla *r, Entidad *e, int enDesnivel, int *dif1, int *dif2, int *avX, int *avY);
+int  rejilla_avance_ini(Rejilla *r, Entidad *e, int ini, int enDesnivel, int *dif1, int *dif2, int *avX, int *avY);
 
 /* sprites */
 void sprite_prepara_cambio(Sprite *s);

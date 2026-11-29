@@ -6,12 +6,13 @@
 #define ABADIA_JUEGO_H
 #include <stdint.h>
 
-#define JUEGO_FRAME_MS 130          /* a game frame (Abbey's GAME_FRAME_TIME: the Amstrad's speed) */
+#define JUEGO_FRAME_MS 120          /* a game frame: 0x24 Amstrad interrupts */
 
 extern uint8_t *abadia_roms;
 
 int  juego_init(uint8_t *roms);     /* roms: the game's memory as the Amstrad sees it; 0 ok */
-int  juego_paseo(void);             /* Guillermo walks (EXIT leaves); returns 1 */
+int  juego_partida(void);           /* the game (EXIT leaves); returns 1 */
+int  juego_paseo(void);             /* the same (the disk check's WALK) */
 void juego_free(void);
 
 #endif

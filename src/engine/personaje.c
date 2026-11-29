@@ -127,8 +127,8 @@ void pers_gira(Personaje *p, int dif) {
 
 void pers_marca(Personaje *p, int valor) {
   int x, y;
-  if (!rejilla_central(&p->e, &x, &y)) return;
-  uint8_t (*b)[24] = motor.bufAlturas;
+  if (!rejilla_central(&motor.rejilla, &p->e, &x, &y)) return;
+  uint8_t (*b)[24] = motor.rejilla.bufAlturas;
   b[y][x] = (uint8_t)((b[y][x] & 0x0f) | valor);
   if (!p->enDesnivel) {
     b[y][x - 1] = (uint8_t)((b[y][x - 1] & 0x0f) | valor);
@@ -144,7 +144,7 @@ static void guillermo_movimiento(Personaje *p) {
   else if (plat_held(IN_RIGHT)) pers_gira(p, -1);
   else if (plat_held(IN_UP)) {
     int d1, d2, ax, ay;
-    if (rejilla_avance(&p->e, p->enDesnivel, &d1, &d2, &ax, &ay)) pers_trata_de_avanzar(p, d1, d2, ax, ay);
+    if (rejilla_avance(&motor.rejilla, &p->e, p->enDesnivel, &d1, &d2, &ax, &ay)) pers_trata_de_avanzar(p, d1, d2, ax, ay);
   }
 }
 

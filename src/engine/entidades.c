@@ -61,9 +61,9 @@ void ent_init(uint8_t *roms, Sprite *sp, Sprite *so, Personaje *guillermo) {
 /* ------------------------------------------------------------------ doors */
 void puerta_marca(Puerta *p, int valor) {
   int x, y;
-  if (!rejilla_central(&p->e, &x, &y)) return;
+  if (!rejilla_central(&motor.rejilla, &p->e, &x, &y)) return;
   for (int i = 0; i < 3; i++) {
-    if (x >= 0 && x < 24 && y >= 0 && y < 24) motor.bufAlturas[y][x] = (uint8_t)valor;
+    if (x >= 0 && x < 24 && y >= 0 && y < 24) motor.rejilla.bufAlturas[y][x] = (uint8_t)valor;
     x += despOrientacion[p->e.orientacion][10];
     y += despOrientacion[p->e.orientacion][11];
   }
@@ -94,10 +94,10 @@ static int abre_cierra(Puerta *p, int abrir) {
   int dif = abrir ? 1 : -1;
   p->e.orientacion = (p->haciaDentro ? p->e.orientacion - dif : p->e.orientacion + dif) & 3;
   int x, y;
-  if (rejilla_central(&p->e, &x, &y)) {
+  if (rejilla_central(&motor.rejilla, &p->e, &x, &y)) {
     x += 2 * despOrientacion[p->e.orientacion][10];
     y += 2 * despOrientacion[p->e.orientacion][11];
-    if (x < 0 || x >= 24 || y < 0 || y >= 24 || (motor.bufAlturas[y][x] & 0xf0) == 0) {
+    if (x < 0 || x >= 24 || y < 0 || y >= 24 || (motor.rejilla.bufAlturas[y][x] & 0xf0) == 0) {
       plat_sound(abrir ? SFX_ABRIR : SFX_CERRAR);
       return 1;
     }

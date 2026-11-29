@@ -7,7 +7,7 @@
 #include <stdint.h>
 
 /* the player's controls, as VIGASOCO's (Controles) */
-enum { IN_UP, IN_DOWN, IN_LEFT, IN_RIGHT, IN_BUTTON1, IN_BUTTON2, IN_SPACE, IN_QUIT, IN_ZOOM, IN_N };
+enum { IN_UP, IN_DOWN, IN_LEFT, IN_RIGHT, IN_BUTTON1, IN_BUTTON2, IN_SPACE, IN_QUIT, IN_ZOOM, IN_YES, IN_NO, IN_N };
 
 /* shows the picture and waits ms milliseconds; 1 if the calculator is switching off */
 int  plat_sleep(int ms);
@@ -15,7 +15,8 @@ int  plat_sleep(int ms);
 void plat_input_update(void);
 int  plat_held(int in);
 int  plat_pressed(int in);
-void plat_zoom(void);                /* the next view: room x1.5, whole picture x1.2, 1:1 */
+void plat_zoom(void);
+uint32_t plat_ms(void);              /* a millisecond clock */                /* the next view: room x1.5, whole picture x1.2, 1:1 */
 /* sound: the game's effects and tunes (engine/musica.h: SFX_*, TUNE_*) */
 void plat_sound(int effect);
 void plat_music(int tune);           /* -1: silence */

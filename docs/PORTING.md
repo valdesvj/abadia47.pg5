@@ -21,6 +21,26 @@ from the player's files by address).
 | `engine/musica.c` | the Amstrad's 0x0f96-0x1378 (disassembly) | the music and effects player, 300 Hz, 3 channels | PC (both tunes, 11 effects) |
 | `src/sound.c` | (new) | the 3 channels on the buzzer: arpeggio / melody / off | DM42n (to do) |
 
+## The game skeleton (runs in the sim)
+
+`engine/juego.c` runs the whole frame in the game's order: time and hours (logica.c), the hour's events and the
+spiral (acciones.c), the scoreboard with the day, the hour's name, objects, obsequium and the phrases (marcador.c),
+the camera, objects picked up / left, doors, all 8 characters, the room and the sprites. Every table is read from
+the player's files (characters 0x3036, places 0x3cab-0x3d14, rooms 0x05cd/0x067d/0x0685, doors 0x2fe4/0x3c67,
+objects 0x3008, permissions 0x2dd9, scoreboard 0x1e328, font 0xb400, hours 0x4fbc).
+
+State, from the sim with Victor's files:
+- works: the start screen (Guillermo and Adso in the courtyard, the scoreboard), Guillermo walking
+- **Adso does not follow Guillermo yet** (adso.c is translated; debug the search from Guillermo to Adso,
+  buscador_busca_en_pantalla on motor.rejilla, and the command bits he gets)
+- the six monks are placed but only stand: their `*_piensa` (Malaquias 366, Abad 987, Berengario 315, Severino 181,
+  Jorge 272, Bernardo 187 lines of VIGASOCO) are still to translate, into `engine/monjes_ia.c` (monjes.c picks
+  them up by name: `malaquias_piensa` ...)
+- still to do: the light in the library (SpriteLuz), the mirror (Logica: compruebaAbreEspejo, realizaReflejoEspejo,
+  the Q+R keys), the camera following other monks (actualizaBonusYCamara), the bonus and the end percentage,
+  Guillermo's death and falls (Guillermo.cpp's estado), the title and first manuscript before the game, the end,
+  save / load, speed on the DM42n.
+
 ## To do, in this order (each step testable on the DM42n)
 
 1. **Doors and objects**: `engine/entidades.c` (Puerta, Objeto). Done: read from the game's tables (0x2fe4 doors,
