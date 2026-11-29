@@ -26,7 +26,7 @@
 uint8_t *abadia_roms;
 
 enum { SPR_GUILLERMO, SPR_ADSO, SPR_MONJES, SPR_PUERTAS = 8, SPR_OBJETOS = SPR_PUERTAS + NUM_PUERTAS,
-       SPR_REFLEJOS = SPR_OBJETOS + NUM_OBJETOS, SPR_TOTAL = SPR_REFLEJOS + 2 };
+       SPR_REFLEJOS = SPR_OBJETOS + NUM_OBJETOS, SPR_LUZ = SPR_REFLEJOS + 2, SPR_TOTAL = SPR_LUZ + 1 };
 
 typedef struct {
   Sprite spr[MAX_SPRITES];
@@ -102,6 +102,8 @@ int juego_init(uint8_t *roms) {
   ent_init(roms, &st->spr[SPR_PUERTAS], &st->spr[SPR_OBJETOS], &st->guillermo);
   logica_inicia(roms);
   logica_espejo_init(roms);
+  motor.luz = &st->spr[SPR_LUZ];
+  st->spr[SPR_LUZ].luz = 1;
 #ifdef ABADIA47_SIM
   {                                                   /* the simulator only: ABADIA47_POS=x,y,height,orientation */
     extern char *getenv(const char *);
@@ -111,6 +113,9 @@ int juego_init(uint8_t *roms) {
     if (pos && sscanf(pos, "%x,%x,%x,%d", &x, &y, &h, &o) >= 3) {
       Personaje *g = &st->guillermo;
       g->e.posX = x; g->e.posY = y; g->e.altura = h; g->e.orientacion = o & 3;
+      Personaje *a = &st->adso.ia.p;                   /* Adso beside him, with the lamp */
+      a->e.posX = x - 2; a->e.posY = y + 2; a->e.altura = h;
+      if (getenv("ABADIA47_LAMP")) a->objetos |= LAMPARA;
     }
   }
 #endif
@@ -130,6 +135,20 @@ static void cambio_pantalla(int forzar) {
     pers_marca(p, p->valorPosicion);
   }
   ent_actualiza_pantalla();
+}
+
+/* the lamp's light follows Adso in a dark room (Juego::actualizaLuz) */
+static void luz(void) {
+  Sprite *l = &st->spr[SPR_LUZ], *a = st->adso.ia.p.e.sprite;
+  l->esVisible = 0;
+  motor.luzVisible = 0;
+  if (motor.pantallaIluminada) return;
+  if (!a->esVisible) {
+    for (int i = 0; i < motor.numSprites; i++) if (motor.sprites[i]->esVisible) motor.sprites[i]->haCambiado = 0;
+    return;
+  }
+  sprites_luz_ajusta(l, a, st->adso.ia.p.flipX);
+  motor.luzVisible = (st->adso.ia.p.objetos & LAMPARA) != 0;
 }
 
 static void frame(void) {
@@ -152,12 +171,14 @@ static void frame(void) {
   if (st->jorge.estaActivo) ia_run(&st->jorge.ia);
   if (st->bernardo.estaEnLaAbadia) ia_run(&st->bernardo.ia);
   buscador.generadoCamino = 0;
+  luz();
   logica_reflejo(&st->spr[SPR_REFLEJOS], &st->spr[SPR_REFLEJOS + 1]);
 #ifdef ABADIA47_SIM
   {                                                   /* the simulator only: ABADIA47_TRACE=1 prints the characters */
     extern char *getenv(const char *); extern int fprintf(void *, const char *, ...); extern void *stderr;
     static int n;
     if (getenv("ABADIA47_TRACE") && (n++ % 10) == 0) {
+      fprintf(stderr, "luz %d ", motor.pantallaIluminada);
       fprintf(stderr, "dia %d hora %d pant %02x min %02x,%02x espejo %d fracaso %d bloque %x |", logica.dia, logica.momentoDia,
               motor.numPantalla, motor.rejilla.minPosX, motor.rejilla.minPosY, logica.espejoCerrado, logica.haFracasado,
               logica.despBloqueEspejo);

@@ -82,6 +82,45 @@ static void dibuja(Sprite *s, Sprite *spr, int lx, int ly, int d1x, int d2x, int
   }
 }
 
+/* ------------------------------------------------------------------ the light (SpriteLuz) */
+/* the lit shape, 16 cells (4 pixels) wide, 15 cells (4 lines) tall */
+static const uint16_t rellenoLuz[16] = {
+  0x00e0, 0x03f8, 0x07fc, 0x07fc, 0x0ffe, 0x0ffe, 0x1fff, 0x1fff,
+  0x1fff, 0x1fff, 0x0ffe, 0x0ffe, 0x07fc, 0x07fc, 0x03f8, 0x00e0 };
+static int luzIzq, luzDer, luzArriba, luzAbajo, luzFlip;
+#define OSCURO 3                     /* the dark (the CPC version's ink) */
+
+void sprites_luz_ajusta(Sprite *l, const Sprite *a, int flipX) {
+  l->luz = 1;
+  l->ancho = l->oldAncho = 80 / 4; l->alto = l->oldAlto = 80;
+  l->posXLocal = l->posYLocal = 0xfe;                 /* drawn after every tile */
+  luzIzq = (a->posXPant & 3) * 4;
+  luzDer = (4 - (a->posXPant & 3)) * 4;
+  luzArriba = ((a->posYPant & 7) >= 4) ? 0xf0 * 4 : 0xa0 * 4;
+  luzAbajo = ((a->posYPant & 7) >= 4) ? 0xa0 * 4 : 0xf0 * 4;
+  l->posXPant = (a->posXPant & 0xfc) - 8; if (l->posXPant < 0) l->posXPant = 0;
+  l->posYPant = (a->posYPant & 0xf8) - 24; if (l->posYPant < 0) l->posYPant = 0;
+  l->oldPosXPant = l->posXPant; l->oldPosYPant = l->posYPant;
+  luzFlip = flipX;
+}
+
+static void luz_dibuja(Sprite *spr) {
+  uint8_t *b = buf + spr->despBuffer, *fin = buf + BUFFER_MEZCLAS;
+  for (int i = 0; i < luzArriba && b < fin; i++) *b++ = OSCURO;
+  for (int j = 0; j < 15; j++) {
+    uint8_t *fila = b;
+    int patron = rellenoLuz[j];
+    if (luzFlip) patron <<= 1;
+    for (int i = 0; i < luzIzq + 64 + luzDer; i++, b++) {
+      int oscuro = 1;
+      if (i >= luzIzq && i < luzIzq + 64) oscuro = !((patron << ((i - luzIzq) >> 2)) & 0x8000);
+      if (oscuro) for (int k = 0; k < 4; k++) if (b + k * 80 < fin) b[k * 80] = OSCURO;
+    }
+    b = fila + 80 * 4;
+  }
+  for (int i = 0; i < luzAbajo && b < fin; i++) *b++ = OSCURO;
+}
+
 /* ------------------------------------------------------------------ the mixer */
 static int recorta(int posVis, int lVis, int pos, int l, int *lClip, int *d1, int *d2) {
   int dif = posVis - pos;
@@ -207,7 +246,8 @@ void sprites_mezcla(Sprite **sp, int num) {
       if (!recorta(spr->posYTile, spr->altoFinal, m->posYPant, m->alto, &ly, &d1y, &d2y)) continue;
       tiles_entre(spr, pminX, pminY, m->posXLocal + 1, m->posYLocal + 1, spr->despBuffer, 0);
       pminX = m->posXLocal + 1; pminY = m->posYLocal + 1;
-      dibuja(m, spr, lx, ly, d1x, d2x, d1y, d2y);
+      if (m->luz) { if (m == spr) luz_dibuja(spr); }
+      else dibuja(m, spr, lx, ly, d1x, d2x, d1y, d2y);
     }
     tiles_entre(spr, pminX, pminY, 0xfd, 0xfd, spr->despBuffer, 1);
   }

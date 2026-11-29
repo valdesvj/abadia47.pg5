@@ -87,3 +87,9 @@ The mirror room (0x72): Guillermo and Adso are reflected (two extra sprites). Th
 **÷** key: standing on one of the three steps in front of the mirror, the right one (the numeral from the
 manuscript) opens it; a wrong one opens a trap and Guillermo falls. Checked in the sim with
 `ABADIA47_POS=22,69,1a,2` and `DIV`: the trap opens, he falls, the game ends.
+
+## The lamp's light (done)
+
+In a dark room (the library) only a round patch around Adso is drawn, when he carries the lamp; without it the
+room is black (VIGASOCO's SpriteLuz, the CPC's dark ink). Checked in the sim: `ABADIA47_LAMP=1
+ABADIA47_POS=2a,7a,1a,0` (room 0x7e) shows the light; without `ABADIA47_LAMP` the screen is dark.

@@ -100,9 +100,9 @@ void motor_dibuja_pantalla(void) {
 }
 
 void motor_dibuja_sprites(void) {
-  if (!motor.pantallaIluminada) {                      /* a dark room: nothing is drawn */
+  if (!motor.pantallaIluminada) {                      /* a dark room: only what Adso's lamp lights */
     for (int i = 0; i < motor.numSprites; i++) if (motor.sprites[i]->esVisible) motor.sprites[i]->haCambiado = 0;
-    return;
+    if (motor.luz && motor.luzVisible) { motor.luz->esVisible = 1; motor.luz->haCambiado = 1; motor.luz->profundidad = 0x3c; }
   }
   sprites_mezcla(motor.sprites, motor.numSprites);
 }

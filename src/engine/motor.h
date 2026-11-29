@@ -21,7 +21,10 @@ typedef struct Sprite {
   int despBuffer;                  /* its place in the mixing buffer */
   int posXLocal, posYLocal;        /* in the camera's coordinates */
   struct PersonajeIA *monje;       /* a monk: its face over its habit (ia.c) */
+  int luz;                         /* the lamp's light: it darkens what is outside it (SpriteLuz) */
 } Sprite;
+
+void sprites_luz_ajusta(Sprite *luz, const Sprite *adso, int flipX);   /* the light around Adso */
 
 /* a thing of the game with a position and a sprite (EntidadJuego): characters, doors, objects */
 typedef struct Entidad {
@@ -40,6 +43,7 @@ typedef struct Rejilla {
 } Rejilla;
 
 typedef struct Motor {
+  Sprite *luz; int luzVisible;    /* the lamp's light sprite; Adso is seen with the lamp */
   int posXPantalla, posYPantalla, alturaBasePantalla;   /* the room shown, in world coordinates */
   int pantallaIluminada, hayQueRedibujar;
   int numPantalla, oriCamara;
