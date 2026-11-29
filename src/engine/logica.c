@@ -293,3 +293,79 @@ void logica_numero_romano(void) {
   }
   frases_muestra(0x00);
 }
+
+/* ------------------------------------------------------------------ the mirror */
+/* where the mirror room's height data and its mirror block are, in the game's memory (despHabitacionEspejo);
+   the block is changed to a closed mirror */
+void logica_espejo_init(uint8_t *img) {
+  int d = 0x18000 + 0x1056;
+  while (img[d] != 0xff) d += (img[d] & 0x08) ? 5 : 4;
+  logica.despDatosAlturaEspejo = d;
+  d = 0x1c000;
+  for (int i = 0; i < 0x72; i++) d += img[d];
+  logica.despBloqueEspejo = 0;
+  for (int i = 0; i < 0x100; i++, d++)
+    if (img[d] == 0x1f && img[d + 1] == 0xaa && img[d + 2] == 0x51) { logica.despBloqueEspejo = d + 2; break; }
+  static const uint8_t alturas[5] = { 0xf5, 0x20, 0x62, 0x0b, 0xff };   /* iniciaHabitacionEspejo */
+  logica.espejoCerrado = 1;
+  logica.numeroRomano = 0;
+  for (int i = 0; i < 5; i++) img[logica.despDatosAlturaEspejo + i] = alturas[i];
+  if (logica.despBloqueEspejo) { img[logica.despBloqueEspejo] = 0x11; img[logica.despBloqueEspejo - 2] = 0x1f; }
+}
+
+static int pulsado_qr(void) {
+  Personaje *g = logica.personajes[0];
+  if (g->e.posX != 0x22 || g->e.altura != 0x1a || !plat_held(IN_QR)) return 0;
+  switch (g->e.posY) { case 0x6d: return 1; case 0x69: return 2; case 0x65: return 3; default: return 0; }
+}
+
+void logica_abre_espejo(uint8_t *img) {
+  if (!logica.espejoCerrado) return;
+  int qr = pulsado_qr();
+  if (!qr) return;
+  logica.bonus |= 0x0400;
+  if (qr == logica.numeroRomano) {
+    img[logica.despDatosAlturaEspejo] = 0xff;          /* Guillermo can go through */
+    img[logica.despBloqueEspejo] = 0x51;               /* the mirror open */
+  } else {
+    logica.personajes[0]->estado = 0x14;               /* a trap opens and he falls */
+    logica.haFracasado = 1;
+    img[logica.despBloqueEspejo - 2] = 0x6b;
+    frases_muestra(0x22);
+  }
+  motor.posXPantalla = motor.posYPantalla = -1;        /* the room is drawn again */
+  logica.espejoCerrado = 0;
+}
+
+/* Guillermo and Adso in the mirror (realizaReflejoEspejo): their reflection goes in the sprite spr */
+static int refleja(Personaje *p, Sprite *spr) {
+  if (motor.rejilla.minPosX != 0x1c || motor.rejilla.minPosY != 0x5c) return 0;
+  int base = motor_altura_base_planta(p->e.altura);
+  if (base != 0x16 || p->e.altura - base >= 8) return 0;
+  int x = p->e.posX - 0x20, y = p->e.posY - 0x62;
+  if (x < 0 || x >= 10 || y < 0 || y >= 10) return 0;
+  int ori = p->e.orientacion, anim = p->contadorAnimacion, oldX = p->e.posX;
+  Sprite viejo = *spr;
+  Sprite *propio = p->e.sprite;
+  int hayMov = logica.hayMovimiento;
+  *spr = *propio;                                      /* the same graphics as the character */
+  spr->esVisible = viejo.esVisible; spr->posXPant = viejo.posXPant; spr->posYPant = viejo.posYPant;
+  spr->ancho = viejo.ancho; spr->alto = viejo.alto;
+  spr->oldPosXPant = viejo.posXPant; spr->oldPosYPant = viejo.posYPant;
+  spr->oldAncho = viejo.ancho; spr->oldAlto = viejo.alto;
+  p->contadorAnimacion = anim ^ 2;
+  p->e.posX = 0x21 - (oldX - 0x21);
+  if (!(ori & 1)) p->e.orientacion = ori ^ 2;
+  if (p->enDesnivel) p->e.posX--;
+  p->e.sprite = spr;
+  pers_actualiza_sprite(p);
+  p->e.sprite = propio;
+  p->e.orientacion = ori; p->contadorAnimacion = anim; p->e.posX = oldX;
+  logica.hayMovimiento = hayMov;
+  return 1;
+}
+
+void logica_reflejo(Sprite *s0, Sprite *s1) {
+  if (!logica.espejoCerrado || !refleja(logica.personajes[0], s0)) s0->esVisible = 0;
+  if (!logica.espejoCerrado || !refleja(logica.personajes[1], s1)) s1->esVisible = 0;
+}

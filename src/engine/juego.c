@@ -26,7 +26,7 @@
 uint8_t *abadia_roms;
 
 enum { SPR_GUILLERMO, SPR_ADSO, SPR_MONJES, SPR_PUERTAS = 8, SPR_OBJETOS = SPR_PUERTAS + NUM_PUERTAS,
-       SPR_TOTAL = SPR_OBJETOS + NUM_OBJETOS };
+       SPR_REFLEJOS = SPR_OBJETOS + NUM_OBJETOS, SPR_TOTAL = SPR_REFLEJOS + 2 };
 
 typedef struct {
   Sprite spr[MAX_SPRITES];
@@ -46,6 +46,9 @@ void logica_lectura_libro(void);
 void logica_tiempo(void);
 void logica_acciones_momento(void);
 void logica_camara(void);
+void logica_espejo_init(uint8_t *roms);
+void logica_abre_espejo(uint8_t *roms);
+void logica_reflejo(Sprite *s0, Sprite *s1);
 void logica_coger_dejar(void);
 int  monjes_init(Malaquias *, Abad *, Berengario *, Severino *, Jorge *, Bernardo *, Sprite *, uint8_t *);
 void monjes_free(void);
@@ -98,6 +101,7 @@ int juego_init(uint8_t *roms) {
   logica.numPersonajes = NUM_PERSONAJES;
   ent_init(roms, &st->spr[SPR_PUERTAS], &st->spr[SPR_OBJETOS], &st->guillermo);
   logica_inicia(roms);
+  logica_espejo_init(roms);
 #ifdef ABADIA47_SIM
   {                                                   /* the simulator only: ABADIA47_POS=x,y,height,orientation */
     extern char *getenv(const char *);
@@ -130,6 +134,7 @@ static void cambio_pantalla(int forzar) {
 
 static void frame(void) {
   buscador.contadorAnimGuillermo = st->guillermo.contadorAnimacion;
+  logica_abre_espejo(abadia_roms);
   logica_tiempo();
   logica_lectura_libro();
   marcador_scroll_momento();
@@ -147,12 +152,15 @@ static void frame(void) {
   if (st->jorge.estaActivo) ia_run(&st->jorge.ia);
   if (st->bernardo.estaEnLaAbadia) ia_run(&st->bernardo.ia);
   buscador.generadoCamino = 0;
+  logica_reflejo(&st->spr[SPR_REFLEJOS], &st->spr[SPR_REFLEJOS + 1]);
 #ifdef ABADIA47_SIM
   {                                                   /* the simulator only: ABADIA47_TRACE=1 prints the characters */
     extern char *getenv(const char *); extern int fprintf(void *, const char *, ...); extern void *stderr;
     static int n;
     if (getenv("ABADIA47_TRACE") && (n++ % 10) == 0) {
-      fprintf(stderr, "dia %d hora %d |", logica.dia, logica.momentoDia);
+      fprintf(stderr, "dia %d hora %d pant %02x min %02x,%02x espejo %d fracaso %d bloque %x |", logica.dia, logica.momentoDia,
+              motor.numPantalla, motor.rejilla.minPosX, motor.rejilla.minPosY, logica.espejoCerrado, logica.haFracasado,
+              logica.despBloqueEspejo);
       for (int i = 0; i < NUM_PERSONAJES; i++) {
         Personaje *p = logica.personajes[i];
         fprintf(stderr, " %02x,%02x,%02x e%02x", p->e.posX, p->e.posY, p->e.altura, p->estado & 0xff);

@@ -80,3 +80,10 @@ State, from the sim with Victor's files:
   with the monks and doors (already in it).
 - Test with `make sim`, the player's files in `build/sim/run/simdisk/ABADIA47/`, and the sim's key script
   (`8 8 8 4 ...`, `SNAP:name`). Screenshots of the game stay out of the repo.
+
+## The mirror (done)
+
+The mirror room (0x72): Guillermo and Adso are reflected (two extra sprites). The original's Q+R is the
+**÷** key: standing on one of the three steps in front of the mirror, the right one (the numeral from the
+manuscript) opens it; a wrong one opens a trap and Guillermo falls. Checked in the sim with
+`ABADIA47_POS=22,69,1a,2` and `DIV`: the trap opens, he falls, the game ends.

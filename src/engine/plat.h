@@ -7,7 +7,7 @@
 #include <stdint.h>
 
 /* the player's controls, as VIGASOCO's (Controles) */
-enum { IN_UP, IN_DOWN, IN_LEFT, IN_RIGHT, IN_BUTTON1, IN_BUTTON2, IN_SPACE, IN_QUIT, IN_ZOOM, IN_YES, IN_NO, IN_N };
+enum { IN_UP, IN_DOWN, IN_LEFT, IN_RIGHT, IN_BUTTON1, IN_BUTTON2, IN_SPACE, IN_QUIT, IN_ZOOM, IN_YES, IN_NO, IN_QR, IN_N };   /* IN_QR: the original Q+R (the mirror) */
 
 /* shows the picture and waits ms milliseconds; 1 if the calculator is switching off */
 int  plat_sleep(int ms);

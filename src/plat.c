@@ -35,6 +35,7 @@ static void one(int k, uint8_t *h) {
   case KEY_EXIT:                        h[IN_QUIT] = 1; break;
   case KEY_ADD:                         h[IN_YES] = 1; break;
   case KEY_SUB:                         h[IN_NO] = 1; break;
+  case KEY_DIV:                         h[IN_QR] = 1; break;
   default: break;
   }
 }

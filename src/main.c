@@ -207,6 +207,9 @@ static void walk(void) {
     lcd_refresh();
     screen_invalidate();
     int r = juego_paseo();
+#ifdef ABADIA47_SIM
+    fprintf(stderr, "game ends: %d\n", r);
+#endif
     juego_free();
     if (r == JUEGO_FINAL) { final_manuscript(); break; }
     if (r != JUEGO_OTRA) break;
