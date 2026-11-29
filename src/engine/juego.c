@@ -14,11 +14,16 @@
 #include "personaje.h"
 #include "juego.h"
 #include "musica.h"
+#include "entidades.h"
 
 uint8_t *abadia_roms;
 
 static Sprite *spr;                 /* MAX_SPRITES (heap) */
 static Personaje guillermo;
+static int mascaraPuertas = 0xef;    /* Logica: the doors that may be opened now */
+
+enum { SPR_PERSONAJES = 0, SPR_PUERTAS = 8, SPR_OBJETOS = SPR_PUERTAS + NUM_PUERTAS,
+       SPR_TOTAL = SPR_OBJETOS + NUM_OBJETOS };
 
 /* the graphics that face both ways, mirrored into the game's memory 0xc000 after them (as the Amstrad does) */
 static void flipea(const uint8_t *t, int src, int ancho, int bytes) {
@@ -57,11 +62,24 @@ int juego_init(uint8_t *roms) {
   graficos_flipeados();
   musica_init(roms);
   memset(spr, 0, MAX_SPRITES * sizeof *spr);
-  motor.numSprites = 1;
-  motor.sprites[0] = &spr[0];
+  motor.numSprites = SPR_TOTAL;
+  for (int i = 0; i < SPR_TOTAL; i++) motor.sprites[i] = &spr[i];
   pers_init(&guillermo, &spr[0], ANIM_GUILLERMO, 8);
+  guillermo.permisosPuertas = ent_permisos_iniciales(roms, 0);
+  ent_init(roms, &spr[SPR_PUERTAS], &spr[SPR_OBJETOS], &guillermo);
   guillermo.e.posX = 0x88; guillermo.e.posY = 0xa8; guillermo.e.altura = 0;   /* where the game starts */
   guillermo.incrPosY = 2;
+#ifdef ABADIA47_SIM
+  {                                                   /* the simulator only: ABADIA47_POS=x,y,height,orientation */
+    extern char *getenv(const char *);
+    extern int sscanf(const char *, const char *, ...);
+    const char *pos = getenv("ABADIA47_POS");
+    int x, y, h, o = 0;
+    if (pos && sscanf(pos, "%x,%x,%x,%d", &x, &y, &h, &o) >= 3) {
+      guillermo.e.posX = x; guillermo.e.posY = y; guillermo.e.altura = h; guillermo.e.orientacion = o & 3;
+    }
+  }
+#endif
   return 0;
 }
 
@@ -72,6 +90,7 @@ static void cambio_pantalla(int forzar) {
   if (prof != -1) pers_visible(&guillermo, px, py, prof);
   else guillermo.e.sprite->esVisible = 0;
   pers_marca(&guillermo, guillermo.valorPosicion);
+  ent_actualiza_pantalla();
 }
 
 int juego_paseo(void) {
@@ -87,6 +106,8 @@ int juego_paseo(void) {
     guillermo_run(&guillermo);
     if (x != guillermo.e.posX || y != guillermo.e.posY || a != guillermo.contadorAnimacion)
       plat_sound(SFX_PASOS);                         /* 0x261b: Guillermo moving */
+    Personaje *quien[1] = { &guillermo };
+    puertas_comprueba(quien, 1, mascaraPuertas);
     motor_dibuja_pantalla();
     motor_dibuja_sprites();
     if (plat_sleep(JUEGO_FRAME_MS)) return 1;

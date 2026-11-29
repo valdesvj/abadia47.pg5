@@ -28,7 +28,7 @@ typedef struct Entidad {
   Sprite *sprite;
 } Entidad;
 
-#define MAX_SPRITES 24
+#define MAX_SPRITES 28        /* 8 characters, 7 doors, 8 objects, 2 reflections, the light */
 
 typedef struct Motor {
   int posXPantalla, posYPantalla, alturaBasePantalla;   /* the room shown, in world coordinates */

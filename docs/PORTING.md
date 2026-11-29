@@ -23,7 +23,12 @@ from the player's files by address).
 
 ## To do, in this order (each step testable on the DM42n)
 
-1. **Doors and objects**: `engine/entidades.c` from Puerta.cpp (198) and Objeto.cpp (131).
+1. **Doors and objects**: `engine/entidades.c` (Puerta, Objeto). Done: read from the game's tables (0x2fe4 doors,
+   0x3008 objects, 0x2dd9 permissions; Victor's files match VIGASOCO's copies), drawn in the rooms, the opening and
+   closing code with its sounds. Left: verify a door opening in the sim (start Guillermo with
+   `ABADIA47_POS=x,y,height,orientation` on the floor in front of door 3, 0x9e,0x28: find the floor height from the
+   height grid first), and picking up / leaving objects (they need Logica).
+   Old notes:
    - Door sprite: CPC `despGfx = 0xaa49 + 0xc000 * despOrientacion[ori][7]`, 6 x 0x28.
    - Object sprites, 4 x 0x0c, CPC graphics: `0x88f0, 0x9fb0, 0x9f80, 0xa010, 0x9fe0, 0x9fe0, 0x9fe0, 0x88c0`.
    - Positions, ids, orientation: Logica::inicia (Logica.cpp ~1000-1100).

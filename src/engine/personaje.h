@@ -15,7 +15,7 @@ typedef struct Personaje {
   int despFlipX;                   /* where the mirrored graphics are (made at start by juego.c) */
   int despX, despY;                /* offset to draw it (x4 pixels, pixels) */
   int valorPosicion;               /* what it writes on the height grid where it stands (0x10, Adso 0x20) */
-  int objetos, mascaraObjetos, contadorObjetos, permisosPuertas;
+  int objetos, mascaraObjetos, contadorObjetos, permisosPuertas, puedeQuitarObjetos;
   int incrPosY;
   const Fotograma *animacion;
   int numFotogramas;
