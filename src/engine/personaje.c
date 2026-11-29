@@ -9,6 +9,7 @@
  */
 #include "plat.h"
 #include "personaje.h"
+#include "logica.h"
 
 /* the sprite's offset by camera, the character's turn on screen and its walk (entries 0-6, x and y) */
 static const int difPosAnimCam[4][4][14] = {
@@ -66,6 +67,7 @@ static void animacion(Personaje *p, const Fotograma *f, int prof) {
   if (((ori >> 1) & 1) ^ (p->flipX ? 1 : 0)) p->flipX = !p->flipX;   /* facing left on screen: mirrored */
   s->despGfx = f->dirGfx + (p->flipX ? p->despFlipX : 0);
   s->ancho = f->ancho; s->alto = f->alto;
+  logica.hayMovimiento = 1;                           /* Personaje::actualizaAnimacion */
 }
 
 void pers_visible(Personaje *p, int px, int py, int prof) {
@@ -79,6 +81,7 @@ void pers_actualiza_sprite(Personaje *p) {
   else if (p->e.sprite->esVisible) {                   /* it left the screen */
     p->e.sprite->desaparece = 1; p->e.sprite->haCambiado = 1; p->e.sprite->profundidad = 0;
   }
+  logica.hayMovimiento = 1;                           /* Personaje::actualizaSprite */
 }
 
 void pers_avanza_animacion(Personaje *p) {

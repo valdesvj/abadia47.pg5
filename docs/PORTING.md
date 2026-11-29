@@ -31,8 +31,8 @@ objects 0x3008, permissions 0x2dd9, scoreboard 0x1e328, font 0xb400, hours 0x4fb
 
 State, from the sim with Victor's files:
 - works: the start screen (Guillermo and Adso in the courtyard, the scoreboard), Guillermo walking
-- **Adso does not follow Guillermo yet** (adso.c is translated; debug the search from Guillermo to Adso,
-  buscador_busca_en_pantalla on motor.rejilla, and the command bits he gets)
+- Adso follows Guillermo (fixed: a step that goes through sets logica.hayMovimiento, as Personaje's
+  actualizaAnimacion / actualizaSprite do; without it every IA step was undone)
 - the six monks are placed but only stand: their `*_piensa` (Malaquias 366, Abad 987, Berengario 315, Severino 181,
   Jorge 272, Bernardo 187 lines of VIGASOCO) are still to translate, into `engine/monjes_ia.c` (monjes.c picks
   them up by name: `malaquias_piensa` ...)
