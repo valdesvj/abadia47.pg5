@@ -13,12 +13,14 @@
 
 static const uint8_t *roms;
 static int salir;                     /* the player asked to leave */
+static int saltar;                    /* ENTER / SPACE: the rest of the text is skipped */
 
 static void espera(int ms) {
   if (salir) return;
   if (plat_sleep(ms)) salir = 1;
   plat_input_update();
   if (plat_held(IN_QUIT)) salir = 1;
+  if (plat_held(IN_BUTTON1) || plat_held(IN_SPACE)) saltar = 1;
 }
 
 static void rect(int x, int y, int w, int h, int ink) {
@@ -114,7 +116,8 @@ static void dibuja_texto(const uint8_t *texto) {
   int x = 76, y = 16;
   for (;;) {
     plat_input_update();
-    if (salir || plat_held(IN_BUTTON1) || plat_held(IN_SPACE)) break;
+    if (plat_held(IN_BUTTON1) || plat_held(IN_SPACE)) saltar = 1;
+    if (salir || saltar) break;
     int c = *texto;
     switch (c) {
     case 0x1a:                                          /* the end: stays until a key */
@@ -152,7 +155,7 @@ static void dibuja_texto(const uint8_t *texto) {
 
 int pergamino_muestra(const uint8_t *r, const uint8_t *texto) {
   roms = r;
-  salir = 0;
+  salir = saltar = 0;
   cpc_set_palette(PAL_GAME[PAL_BLACK], 4);
   dibuja();
   cpc_set_palette(PAL_GAME[PAL_MANUSCRIPT], 4);

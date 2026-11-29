@@ -93,3 +93,10 @@ manuscript) opens it; a wrong one opens a trap and Guillermo falls. Checked in t
 In a dark room (the library) only a round patch around Adso is drawn, when he carries the lamp; without it the
 room is black (VIGASOCO's SpriteLuz, the CPC's dark ink). Checked in the sim: `ABADIA47_LAMP=1
 ABADIA47_POS=2a,7a,1a,0` (room 0x7e) shows the light; without `ABADIA47_LAMP` the screen is dark.
+
+## PLAY (done)
+
+F5 is now PLAY: the title (any key), the first manuscript (ENTER skips it) and the game, as the original.
+When the game ends: failed, the percentage and ENTER plays again; solved, the final manuscript.
+
+Still to do: save / load, a setup menu, speed on the DM42n, and a long play-through on the calculator.

@@ -269,7 +269,7 @@ static void draw(int ok) {
     text(4, 118, "to the folder ABADIA47 or the root.", 0);
     text(4, 147, "F1: pick a .dsk. The game is not included.", 0);
   }
-  const char *keys[] = { "FILE", ok ? "TITLE" : "", ok ? "MANUS" : "", ok ? "ROOMS" : "", ok ? "WALK" : "", ok ? "FINAL" : "" };
+  const char *keys[] = { "FILE", ok ? "TITLE" : "", ok ? "MANUS" : "", ok ? "ROOMS" : "", ok ? "PLAY" : "", ok ? "FINAL" : "" };
   lcd_draw_menu_keys(keys);
   lcd_refresh();
 }
@@ -297,7 +297,11 @@ void program_main(void) {
     if (ok && k == KEY_F2) title();
     if (ok && k == KEY_F3) manuscript();
     if (ok && k == KEY_F4) rooms();
-    if (ok && k == KEY_F5) walk();
+    if (ok && k == KEY_F5) {                         /* the game as the original: title, the manuscript, the abbey */
+      title();
+      if (!(ST(STAT_PGM_END) || ST(STAT_SUSPENDED))) manuscript();
+      if (!(ST(STAT_PGM_END) || ST(STAT_SUSPENDED))) walk();
+    }
     if (ok && k == KEY_DOWN) frase = (frase + 1) % FRASES_N;
     if (ok && k == KEY_UP)   frase = (frase + FRASES_N - 1) % FRASES_N;
   }
