@@ -19,7 +19,8 @@ typedef struct PersonajeIA {
   void (*piensa)(struct PersonajeIA *);
   /* monks: the face (two frames) over the habit */
   int esMonje, datosCara[2], animacionTraje;
-  Fotograma animMonje[8];          /* its frames: the face (frames 0-3 one way, 4-7 the other) */
+  Fotograma animMonje[8];
+  int soloSprite;                  /* only its sprite is updated (Malaquias dying: Malaquias::avanzaAnimacionOMueve) */          /* its frames: the face (frames 0-3 one way, 4-7 the other) */
 } PersonajeIA;
 
 void ia_init(PersonajeIA *c, Sprite *s, const Fotograma *anim, int n);

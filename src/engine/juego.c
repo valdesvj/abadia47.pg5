@@ -147,6 +147,21 @@ static void frame(void) {
   if (st->jorge.estaActivo) ia_run(&st->jorge.ia);
   if (st->bernardo.estaEnLaAbadia) ia_run(&st->bernardo.ia);
   buscador.generadoCamino = 0;
+#ifdef ABADIA47_SIM
+  {                                                   /* the simulator only: ABADIA47_TRACE=1 prints the characters */
+    extern char *getenv(const char *); extern int fprintf(void *, const char *, ...); extern void *stderr;
+    static int n;
+    if (getenv("ABADIA47_TRACE") && (n++ % 10) == 0) {
+      fprintf(stderr, "dia %d hora %d |", logica.dia, logica.momentoDia);
+      for (int i = 0; i < NUM_PERSONAJES; i++) {
+        Personaje *p = logica.personajes[i];
+        fprintf(stderr, " %02x,%02x,%02x e%02x", p->e.posX, p->e.posY, p->e.altura, p->estado & 0xff);
+        if (i) fprintf(stderr, " v%d/%d", ((PersonajeIA *)p)->aDondeVa, ((PersonajeIA *)p)->aDondeHaLlegado);
+      }
+      fprintf(stderr, "\n");
+    }
+  }
+#endif
   motor_dibuja_pantalla();
   motor_dibuja_sprites();
   frases_procesa();

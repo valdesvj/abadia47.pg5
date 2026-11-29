@@ -9,10 +9,10 @@
 
 typedef struct { PersonajeIA ia; int movimientosFrustados, oldEstado, cntParaDormir; } Adso;
 typedef struct { PersonajeIA ia; int estado2, estaMuerto, contador; } Malaquias;
-typedef struct { PersonajeIA ia; int guillermoHaCogidoElPergamino, contador, numFrase; } Abad;
+typedef struct { PersonajeIA ia; int guillermoHaCogidoElPergamino, contador, numFrase, lleganLosMonjes, guillermoBienColocado; } Abad;
 typedef struct { PersonajeIA ia; int estado2, estaVivo, encapuchado, contador; } Berengario;
 typedef struct { PersonajeIA ia; int contador, estaVivo; } Severino;
-typedef struct { PersonajeIA ia; int contador, estaVivo, estaActivo; } Jorge;
+typedef struct { PersonajeIA ia; int contador, estaVivo, estaActivo, contadorHuida; } Jorge;
 typedef struct { PersonajeIA ia; int estaEnLaAbadia; } Bernardo;
 
 /* a place table in the game's memory: 3 bytes a place (x, y, orientation << 6 | height) */
@@ -31,6 +31,7 @@ void marcador_imprime(const char *s, int x, int y, int ink, int fondo);
 
 /* the logic (logica.c) */
 void logica_reinicia_lampara(void);
+void logica_deja_objeto(Personaje *p);   /* the first object it carries, in front of it */
 void gen_limpia_pantalla(int ink);     /* the play area to one ink */
 void ia_mueve(PersonajeIA *c);
 

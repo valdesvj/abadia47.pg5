@@ -186,7 +186,8 @@ void ia_mueve(PersonajeIA *c) {
   Personaje *p = &c->p;
   sprite_prepara_cambio(p->e.sprite);
   pers_marca(p, 0);
-  if (p->contadorAnimacion & 1) pers_avanza_animacion(p);
+  if (c->soloSprite) pers_actualiza_sprite(p);
+  else if (p->contadorAnimacion & 1) pers_avanza_animacion(p);
   else ejecuta_movimiento(c);
   pers_marca(p, p->valorPosicion);
   if (c->esMonje) c->animacionTraje = (motor_orientacion_camara(p->e.orientacion) << 2) | p->contadorAnimacion;

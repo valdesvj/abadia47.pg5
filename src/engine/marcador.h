@@ -6,6 +6,7 @@
 #define ABADIA_MARCADOR_H
 
 #define SFX_HABLA_ID 7               /* musica.h SFX_HABLA: the sound of a phrase being said */
+#define SFX_AVISO_ID 9               /* musica.h SFX_AVISO: the Abbot knocking (VIGASOCO "Aporrear") */
 
 void marcador_dibuja(void);
 void marcador_muestra_dia(void);

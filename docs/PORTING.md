@@ -33,9 +33,9 @@ State, from the sim with Victor's files:
 - works: the start screen (Guillermo and Adso in the courtyard, the scoreboard), Guillermo walking
 - Adso follows Guillermo (fixed: a step that goes through sets logica.hayMovimiento, as Personaje's
   actualizaAnimacion / actualizaSprite do; without it every IA step was undone)
-- the six monks are placed but only stand: their `*_piensa` (Malaquias 366, Abad 987, Berengario 315, Severino 181,
-  Jorge 272, Bernardo 187 lines of VIGASOCO) are still to translate, into `engine/monjes_ia.c` (monjes.c picks
-  them up by name: `malaquias_piensa` ...)
+- the six monks think and walk (engine/monjes_ia.c: Severino, Bernardo, Jorge, Berengario, Malaquias, the Abbot):
+  in the sim on day 1 Malaquias and Berengario walk to their places, Severino along his route, the Abbot waits at
+  the entrance. `ABADIA47_TRACE=1` (sim) prints every character's position, state and destination.
 - still to do: the light in the library (SpriteLuz), the mirror (Logica: compruebaAbreEspejo, realizaReflejoEspejo,
   the Q+R keys), the camera following other monks (actualizaBonusYCamara), the bonus and the end percentage,
   Guillermo's death and falls (Guillermo.cpp's estado), the title and first manuscript before the game, the end,

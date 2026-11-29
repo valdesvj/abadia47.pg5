@@ -218,7 +218,7 @@ static int puede_dejar(Personaje *p, int *xo, int *yo, int *ho) {
   return -1;
 }
 
-static void deja_objeto(Personaje *p) {
+void logica_deja_objeto(Personaje *p) {
   int x, y, h, n = puede_dejar(p, &x, &y, &h);
   if (n != -1) objeto_deja(&objetos[n], p, 1 << (NUM_OBJETOS - 1 - n), x, y, h);
 }
@@ -227,7 +227,7 @@ void logica_coger_dejar(void) {
   Personaje *g = logica.personajes[0], *a = logica.personajes[1];
   int og = g->objetos, oa = a ? a->objetos : 0;
   coger_objetos();
-  if (plat_held(IN_BUTTON1)) deja_objeto(g);
+  if (plat_held(IN_BUTTON1)) logica_deja_objeto(g);
   g->permisosPuertas |= ((g->objetos & LLAVE1) >> 3) | (g->objetos & LLAVE2);
   if (a) a->permisosPuertas = (a->permisosPuertas & 0xef) | ((a->objetos & LLAVE3) << 3);
   int dif = g->objetos ^ og;
