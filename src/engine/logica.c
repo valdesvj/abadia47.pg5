@@ -155,17 +155,57 @@ void logica_reinicia_lampara(void) {
   o->e.orientacion = DERECHA;
 }
 
+/* who the camera should follow, and the bonus (VIGASOCO actualizaBonusYCamara) */
+static void bonus_y_camara(void) {
+  Personaje *g = logica.personajes[0];
+  PersonajeIA **m = (PersonajeIA **)logica.personajes;
+  Berengario *be = (Berengario *)m[4];
+  Abad *ab = (Abad *)m[3];
+  Malaquias *ma = (Malaquias *)m[2];
+  if ((be->ia.aDondeVa == POS_LIBRO && be->ia.p.e.posX < 0x50 && be->estaVivo) || be->ia.aDondeVa == POS_ABAD) { logica.opcionPersonajeCamara = 4; return; }
+  if (m[7]->aDondeVa == POS_ABAD) { logica.opcionPersonajeCamara = 7; return; }
+  if ((logica.momentoDia == SEXTA && ab->ia.aDondeHaLlegado >= 2) || ab->ia.p.estado == 0x15 || ab->guillermoHaCogidoElPergamino || ab->ia.p.estado == 0x0b) { logica.opcionPersonajeCamara = 3; return; }
+  if (ma->ia.aDondeVa == POS_ABAD || (logica.momentoDia == VISPERAS && ma->ia.p.estado < 0x06)) { logica.opcionPersonajeCamara = 2; return; }
+  if (m[5]->aDondeVa == POS_GUILLERMO) { logica.opcionPersonajeCamara = 5; return; }
+  logica.opcionPersonajeCamara = 0;
+  logica.bonus |= (g->objetos & (GUANTES | LLAVE1 | LLAVE2)) | (m[1]->p.objetos & LLAVE3);
+  if (g->objetos & PERGAMINO) {
+    if (logica.dia == 3 && logica.momentoDia == NOCHE) logica.bonus |= 0x1000;
+    if (g->objetos & GAFAS) logica.bonus |= 0x0100;
+    if (motor.numPantalla == 0x0d && logica.numPersonajeCamara == 0) logica.bonus |= 0x2000;
+  }
+  if (logica.momentoDia == NOCHE && g->e.posX < 0x60) logica.bonus |= 0x0001;
+  if (g->e.altura >= 0x16) {
+    if (g->objetos & GAFAS) logica.bonus |= 0x0080;
+    if (m[1]->p.objetos & LAMPARA) logica.bonus |= 0x0020;
+    logica.bonus |= 0x0010;
+  }
+  if (motor.numPantalla == 0x72) logica.bonus |= 0x0200;
+}
+
 /* the camera follows Guillermo, or the character something is happening to when he stands still */
 void logica_camara(void) {
-  if (plat_held(IN_UP) || plat_held(IN_LEFT) || plat_held(IN_RIGHT)) {
-    logica.numPersonajeCamara = 0;
-    logica.cntMovimiento = 0;
-  } else if (++logica.cntMovimiento >= 0x32) {
-    if (logica.numPersonajeCamara != logica.opcionPersonajeCamara) {
-      logica.numPersonajeCamara = logica.opcionPersonajeCamara;
-      logica.cntMovimiento = logica.opcionPersonajeCamara;
-    }
+  int pulsada = 0;
+  Personaje *jorge = logica.personajes[6];
+  bonus_y_camara();
+  if ((logica.personajes[0]->objetos & GUANTES) && jorge->estado >= 0x0d && jorge->estado <= 0x0f) {
+    logica.cntMovimiento = 0x32;
+    logica.opcionPersonajeCamara = 6;
+  } else if (plat_held(IN_UP) || plat_held(IN_LEFT) || plat_held(IN_RIGHT)) pulsada = 1;
+  if (pulsada) { logica.numPersonajeCamara = 0; logica.cntMovimiento = 0; return; }
+  if (++logica.cntMovimiento < 0x32) return;
+  if (logica.numPersonajeCamara != logica.opcionPersonajeCamara) {
+    logica.numPersonajeCamara = logica.opcionPersonajeCamara;
+    logica.cntMovimiento = logica.opcionPersonajeCamara;
   }
+}
+
+/* the mission's percentage (VIGASOCO calculaPorcentajeMision) */
+int logica_porcentaje(void) {
+  int p = (logica.dia - 1) * 7 + logica.momentoDia;  /* the caller shows the ending when investigacionCompleta */
+  for (int i = 0; i < 16; i++) if (logica.bonus & (1 << i)) p += 4;
+  if (p < 5) p = 0;
+  return p;
 }
 
 /* ------------------------------------------------------------------ objects */

@@ -199,12 +199,19 @@ static void rooms(void) {
 }
 
 /* Guillermo walks through the abbey: 8 walk, 4 6 turn, EXIT back */
+static void final_manuscript(void);
 static void walk(void) {
-  if (cpc_init() || screen_init() || juego_init(image + 0x4000)) { strcpy(status, "no memory for the game"); return; }
-  lcd_clear_buf();
-  lcd_refresh();
-  screen_invalidate();
-  juego_paseo();
+  for (;;) {
+    if (cpc_init() || screen_init() || juego_init(image + 0x4000)) { strcpy(status, "no memory for the game"); return; }
+    lcd_clear_buf();
+    lcd_refresh();
+    screen_invalidate();
+    int r = juego_paseo();
+    juego_free();
+    if (r == JUEGO_FINAL) { final_manuscript(); break; }
+    if (r != JUEGO_OTRA) break;
+    load_game();                                     /* the game changed its memory: a fresh copy for the next one */
+  }
   wait_for_key_release(-1);
   while (!key_empty()) key_pop();
 }

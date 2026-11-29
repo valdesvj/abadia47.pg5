@@ -142,7 +142,18 @@ void pers_marca(Personaje *p, int valor) {
 
 /* ------------------------------------------------------------------ Guillermo */
 static void guillermo_movimiento(Personaje *p) {
-  if (p->estado != 0) return;                         /* dead or falling: step 3 (the game's logic) */
+  if (p->estado != 0) {                               /* dead (rises) or falling through the mirror's trap */
+    if (p->estado == 1) return;
+    p->estado--;
+    if (p->estado == 0x13 && p->incrPosY == 2) { p->e.posX--; pers_actualiza_sprite(p); return; }
+    if (p->estado != 1) {
+      p->e.sprite->posYPant += p->incrPosY;
+      p->e.sprite->haCambiado = 1;
+      logica.hayMovimiento = 1;
+    } else p->e.sprite->esVisible = 0;
+    return;
+  }
+  if (logica.numPersonajeCamara != 0) return;         /* the camera follows someone else: no control */
   if (plat_held(IN_LEFT)) pers_gira(p, 1);
   else if (plat_held(IN_RIGHT)) pers_gira(p, -1);
   else if (plat_held(IN_UP)) {

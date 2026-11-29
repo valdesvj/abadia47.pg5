@@ -11,7 +11,8 @@
 extern uint8_t *abadia_roms;
 
 int  juego_init(uint8_t *roms);     /* roms: the game's memory as the Amstrad sees it; 0 ok */
-int  juego_partida(void);           /* the game (EXIT leaves); returns 1 */
+enum { JUEGO_SALIR = 1, JUEGO_OTRA, JUEGO_FINAL };
+int  juego_partida(void);           /* the game: JUEGO_SALIR (EXIT), JUEGO_OTRA (failed, play again), JUEGO_FINAL (solved) */
 int  juego_paseo(void);             /* the same (the disk check's WALK) */
 void juego_free(void);
 

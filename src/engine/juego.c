@@ -168,6 +168,32 @@ static void frame(void) {
   if (st->guillermo.contadorAnimacion == 1) plat_sound(SFX_PASOS);
 }
 
+int logica_porcentaje(void);
+
+/* the end of the investigation (VIGASOCO muestraPantallaFinInvestigacion): once Guillermo has failed and the
+   phrase is said, the percentage solved, and a key to start again. The wording is this port's own. */
+static int fin_investigacion(void) {
+  if (!logica.haFracasado) return 0;
+  logica.numPersonajeCamara = 0x80;
+  if (frases_mostrando()) return 0;
+  for (int j = 0; j < 160; j++) for (int i = 0; i < CPC_W; i++) cpc_mode1(i, j, 0);
+  int porc = logica_porcentaje();
+  char b[24];
+  b[0] = (char)('0' + (porc / 10) % 10); b[1] = (char)('0' + porc % 10); b[2] = 0;
+  marcador_imprime("RESULTADO", 120, 40, 3, 0);
+  marcador_imprime(b, 152, 60, 3, 0);
+  marcador_imprime("POR CIENTO", 116, 80, 3, 0);
+  marcador_imprime("ENTER: OTRA VEZ", 96, 128, 3, 0);
+  for (;;) {                                           /* a key down, then up */
+    plat_input_update();
+    if (plat_held(IN_QUIT)) return JUEGO_SALIR;
+    if (plat_held(IN_BUTTON1) || plat_held(IN_SPACE)) break;
+    if (plat_sleep(20)) return JUEGO_SALIR;
+  }
+  do { plat_input_update(); if (plat_sleep(20)) return JUEGO_SALIR; } while (plat_held(IN_BUTTON1) || plat_held(IN_SPACE));
+  return JUEGO_OTRA;
+}
+
 int juego_partida(void) {
   for (int j = 0; j < CPC_H; j++) for (int i = 0; i < CPC_W; i++) cpc_mode1(i, j, 0);
   marcador_dibuja();
@@ -175,12 +201,18 @@ int juego_partida(void) {
   marcador_dibuja_objetos(st->guillermo.objetos, 0xff);
   marcador_decrementa_obsequium(0);
   cambio_pantalla(1);
+#ifdef ABADIA47_SIM
+  { extern char *getenv(const char *); if (getenv("ABADIA47_FAIL")) { logica.haFracasado = 1; logica.bonus = 0x0011; } }
+#endif
   for (;;) {
     plat_input_update();
-    if (plat_held(IN_QUIT)) { plat_music(-1); return 1; }
+    if (plat_held(IN_QUIT)) { plat_music(-1); return JUEGO_SALIR; }
     if (plat_pressed(IN_ZOOM)) plat_zoom();
+    if (logica.investigacionCompleta && !frases_mostrando()) return JUEGO_FINAL;
+    int f = fin_investigacion();
+    if (f) return f;
     frame();
-    if (plat_sleep(JUEGO_FRAME_MS)) return 1;
+    if (plat_sleep(JUEGO_FRAME_MS)) return JUEGO_SALIR;
   }
 }
 
