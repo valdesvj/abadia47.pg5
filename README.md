@@ -13,18 +13,39 @@ the game's 320×200 in four greys (dithered), and the music is the original tune
 | size | 160,768 bytes |
 | CRC-32 | `D37CF8E7` |
 
-Copy it to the calculator's disk as `/ABADIA47/ABADIA.DSK` (USB disk mode), or pick it with **F1**. ABADIA47 reads
-the graphics, screens, text and music from it at start-up. None of them are in this repository.
+Copy it to the calculator's disk as `/ABADIA47/ABADIA.DSK` (USB disk mode), or pick it with **F1**; or the game's
+AMSDOS files `ABADIA0.BIN` ... `ABADIA8.BIN` in `/ABADIA47`. ABADIA47 reads the graphics, screens, text and music
+from them at start-up. None of them are in this repository.
+
+## Playing
+
+**F5 PLAY**: the title, the manuscript (ENTER skips it), then the abbey.
+
+| key | |
+|---|---|
+| 8 (or ▲) | walk |
+| 4 / 6 | turn left / right |
+| ENTER, R/S | button 1 (leave or pick up objects) |
+| × | button 2 |
+| + / − | yes / no (Adso asks) |
+| ÷ | the original's Q+R (the mirror) |
+| 0 | zoom: the room ×1.5, the whole picture ×1.2, 1:1 |
+| EXIT or F1 | the menu |
+
+The menu: continue, **save** and **load** (four slots, `/ABADIA47/SLOT1.SAV` ... `SLOT4.SAV`), sound (arpeggio,
+melody, off), screen, speed (normal as the CPC, fast, as fast as it goes), quit. The settings are kept in
+`/ABADIA47/ABADIA47.CFG`. A save is only good for the same version of ABADIA47.
 
 ## Status
 
 | step | what | state |
 |---|---|---|
 | 0.0.1 | the disk check: reads `abadia.dsk`, its CRC, puts the game's memory together, decodes the monks' phrases | ✅ |
-| | the engine in C (characters, path finding, screens, sprites, scoreboard, manuscripts) | in progress |
-| | the screen in four greys, the keys | |
-| | the music on the buzzer | |
-| | saving and loading a game | |
+| | the engine in C (characters, path finding, screens, sprites, scoreboard, manuscripts) | ✅ in the simulator |
+| | the screen in four greys, the keys | ✅ |
+| | the music on the buzzer | ✅ in the simulator |
+| | saving and loading a game, the menu, the settings | ✅ in the simulator |
+| | a whole game on the DM42n | to test |
 
 ## Build
 

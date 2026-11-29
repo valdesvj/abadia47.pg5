@@ -232,7 +232,10 @@ static int done(void) { return qpos >= nq && spos >= nscript && sys_current_ms()
    key_pop, once) and held for 6 read_key calls, then up for 6. key_pop alone (a menu) takes it as a press. */
 static int cur1, cur2, hold, gap, event, rk;
 static void advance(int from_pop) {
-  if (from_pop) { if (rk) rk--; else gap = 0; }   /* the gap only matters while read_key is in use */
+  if (from_pop) {                                  /* the gap only matters while read_key is in use */
+    if (rk) rk--;
+    else { gap = 0; if (!event) cur1 = cur2 = 0; }  /* nobody reads the keys held: a held key is let go */
+  }
   if (cur1 || gap) return;
   fill();
   if (qpos < nq) { cur1 = queue[qpos]; cur2 = queue2[qpos]; qpos++; hold = 6; event = 1; }

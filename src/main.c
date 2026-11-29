@@ -23,6 +23,7 @@
 #include "engine/juego.h"
 #include "engine/musica.h"
 #include "sound.h"
+#include "menu.h"
 
 #define DIR      "/ABADIA47"
 #define DSK_PATH DIR "/ABADIA.DSK"
@@ -278,6 +279,7 @@ static void draw(int ok) {
 void _exit(int code) { (void)code; sys_reset(); for (;;) {} }
 
 void program_main(void) {
+  menu_lee_config();
   int ok = load_game();
   for (;;) {
     draw(ok);

@@ -13,6 +13,7 @@ void marcador_muestra_dia(void);
 void marcador_avanza_momento(void);
 void marcador_scroll_momento(void);
 void marcador_paleta(void);
+void marcador_reinicia_hora(void);
 void marcador_decrementa_obsequium(int n);
 void marcador_dibuja_objetos(int objetos, int mascara);
 void marcador_limpia_frases(void);

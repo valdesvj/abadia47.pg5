@@ -40,6 +40,7 @@ typedef struct {
   Bernardo bernardo;
 } Estado;
 static Estado *st;                    /* on the heap (static RAM is 8 KB) */
+void *juego_estado(int *tam) { *tam = (int)sizeof *st; return st; }
 
 void logica_inicia(uint8_t *roms);
 void logica_lectura_libro(void);
@@ -223,25 +224,46 @@ static int fin_investigacion(void) {
   return JUEGO_OTRA;
 }
 
-int juego_partida(void) {
+/* the whole screen drawn again: the scoreboard, the room (at the start and after loading a game) */
+static void redibuja(void) {
   for (int j = 0; j < CPC_H; j++) for (int i = 0; i < CPC_W; i++) cpc_mode1(i, j, 0);
   marcador_dibuja();
   marcador_muestra_dia();
   marcador_dibuja_objetos(st->guillermo.objetos, 0xff);
   marcador_decrementa_obsequium(0);
+  motor.posXPantalla = motor.posYPantalla = -1;
   cambio_pantalla(1);
+}
+
+void juego_tras_cargar(void) {
+  frases_init();
+  marcador_reinicia_hora();
+  redibuja();
+}
+
+int juego_partida(void) {
+  redibuja();
 #ifdef ABADIA47_SIM
   { extern char *getenv(const char *); if (getenv("ABADIA47_FAIL")) { logica.haFracasado = 1; logica.bonus = 0x0011; } }
 #endif
+  uint32_t inicio = plat_ms();
   for (;;) {
     plat_input_update();
-    if (plat_held(IN_QUIT)) { plat_music(-1); return JUEGO_SALIR; }
+    if (plat_pressed(IN_QUIT) || plat_pressed(IN_MENU)) {   /* EXIT or F1: the menu (save, load, settings, quit) */
+      int m = plat_menu();
+      if (m == PLAT_SALIR) { plat_music(-1); return JUEGO_SALIR; }
+      plat_input_update();
+      inicio = plat_ms();
+      continue;
+    }
     if (plat_pressed(IN_ZOOM)) plat_zoom();
     if (logica.investigacionCompleta && !frases_mostrando()) return JUEGO_FINAL;
     int f = fin_investigacion();
     if (f) return f;
     frame();
-    if (plat_sleep(JUEGO_FRAME_MS)) return JUEGO_SALIR;
+    int espera = plat_frame_ms() - (int)(plat_ms() - inicio);      /* a frame every 120 ms, as the CPC's */
+    if (plat_sleep(espera > 0 ? espera : 0)) return JUEGO_SALIR;
+    inicio = plat_ms();
   }
 }
 

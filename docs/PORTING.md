@@ -99,4 +99,12 @@ ABADIA47_POS=2a,7a,1a,0` (room 0x7e) shows the light; without `ABADIA47_LAMP` th
 F5 is now PLAY: the title (any key), the first manuscript (ENTER skips it) and the game, as the original.
 When the game ends: failed, the percentage and ENTER plays again; solved, the final manuscript.
 
-Still to do: save / load, a setup menu, speed on the DM42n, and a long play-through on the calculator.
+## The menu, saving and loading (done)
+
+EXIT or F1 in the game opens the menu (src/menu.c): continue, save, load (4 slots), sound, screen, speed, quit;
+the settings in /ABADIA47/ABADIA47.CFG. A save (engine/partida.c) is the engine's state as it is in memory plus the
+few bytes of the game's memory the game changes (the room connections, the mirror); pointers are moved to where
+their blocks are when it's loaded, so a save made in one run loads in another. Checked in the sim across two
+runs. The frame is now timed from its start (120 ms, 80 ms, or no wait).
+
+Still to do: a long play-through on the calculator, and the speed there.

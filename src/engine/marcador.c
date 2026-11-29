@@ -62,6 +62,13 @@ static void dibuja_dia(int dia) {
   for (int i = 0; i < 3; i++) digito_dia(d[i], 68 + 8 * i, 165);
 }
 
+/* the hour's name scrolls in again (after loading a game) */
+void marcador_reinicia_hora(void) {
+  nombreMomentoDia = roms + 0x4fbc + 7 * logica.momentoDia;
+  numPosScrollDia = 9;
+  marcador_paleta();
+}
+
 void marcador_avanza_momento(void) {
   if (++logica.momentoDia > COMPLETAS) {
     logica.momentoDia = 0;

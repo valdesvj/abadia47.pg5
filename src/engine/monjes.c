@@ -31,6 +31,7 @@ void bernardo_piensa(PersonajeIA *c) __attribute__((weak));
 static void quieto(PersonajeIA *c) { (void)c; }
 
 void monjes_free(void) { free(lugares); lugares = NULL; }
+Entidad *monjes_lugares(int *n) { *n = 36; return lugares; }
 
 int monjes_init(Malaquias *m, Abad *a, Berengario *b, Severino *s, Jorge *j, Bernardo *n, Sprite *spr, uint8_t *roms) {
   if (!lugares) lugares = calloc(36, sizeof *lugares);

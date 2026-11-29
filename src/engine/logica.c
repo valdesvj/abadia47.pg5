@@ -280,16 +280,22 @@ void logica_coger_dejar(void) {
   for (int i = 0; i < NUM_OBJETOS; i++) objetos[i].seEstaCogiendo = 0;
 }
 
-/* the manuscript's numeral (Logica::generaNumeroRomano): written into the game's word 6, as the original */
-void logica_numero_romano(void) {
+/* the numeral into the game's word 6, as the original (also after loading a game) */
+void logica_escribe_numero_romano(void) {
   static const char *tabla[3] = { "IXX", "XIX", "XXI" };
+  if (logica.numeroRomano < 1 || logica.numeroRomano > 3) return;
+  uint8_t *roms = abadia_roms;
+  int w = 0xb580;
+  for (int n = 0; n < 6; n++) { while (!(roms[w] & 0x80)) w++; w++; }
+  for (int i = 0; i < 3; i++) roms[w + i] = (uint8_t)(tabla[logica.numeroRomano - 1][i] | (i == 2 ? 0x80 : 0));
+}
+
+/* the manuscript's numeral (Logica::generaNumeroRomano) */
+void logica_numero_romano(void) {
   if (logica.numeroRomano == 0) {
     logica.numeroRomano = (int)(plat_ms() & 3);
     if (logica.numeroRomano == 0) logica.numeroRomano = 1;
-    uint8_t *roms = abadia_roms;
-    int w = 0xb580;
-    for (int n = 0; n < 6; n++) { while (!(roms[w] & 0x80)) w++; w++; }
-    for (int i = 0; i < 3; i++) roms[w + i] = (uint8_t)(tabla[logica.numeroRomano - 1][i] | (i == 2 ? 0x80 : 0));
+    logica_escribe_numero_romano();
   }
   frases_muestra(0x00);
 }

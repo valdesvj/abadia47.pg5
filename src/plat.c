@@ -19,6 +19,7 @@
 #include "engine/plat.h"
 #include "engine/musica.h"
 #include "sound.h"
+#include "menu.h"
 
 static uint8_t held[IN_N], prev[IN_N];
 
@@ -36,6 +37,7 @@ static void one(int k, uint8_t *h) {
   case KEY_ADD:                         h[IN_YES] = 1; break;
   case KEY_SUB:                         h[IN_NO] = 1; break;
   case KEY_DIV:                         h[IN_QR] = 1; break;
+  case KEY_F1:                          h[IN_MENU] = 1; break;
   default: break;
   }
 }
@@ -80,3 +82,6 @@ void plat_zoom(void) {
 }
 
 uint32_t plat_ms(void) { return sys_current_ms(); }
+
+int plat_menu(void) { return menu_juego(); }       /* MENU_* and PLAT_* are the same numbers */
+int plat_frame_ms(void) { return menu_frame_ms(); }

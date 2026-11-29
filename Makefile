@@ -27,7 +27,7 @@ all: $(BUILD_DIR)/ABADIA47.pg5
 
 # ------------------------------------------------------------------ ABADIA47
 TARGET     = ABADIA47
-C_SOURCES  = dmcp/sys/pgm_syscalls.c src/main.c src/dsk.c src/frases.c src/cpc.c src/screen.c src/plat.c src/engine/pergamino.c src/engine/generador.c src/engine/motor.c src/engine/sprites.c src/engine/personaje.c src/engine/juego.c src/engine/musica.c src/engine/entidades.c src/engine/ia.c src/engine/buscador.c src/engine/adso.c src/engine/monjes.c src/engine/monjes_ia.c src/engine/logica.c src/engine/acciones.c src/engine/marcador.c src/sound.c
+C_SOURCES  = dmcp/sys/pgm_syscalls.c src/main.c src/dsk.c src/frases.c src/cpc.c src/screen.c src/plat.c src/engine/pergamino.c src/engine/generador.c src/engine/motor.c src/engine/sprites.c src/engine/personaje.c src/engine/juego.c src/engine/musica.c src/engine/entidades.c src/engine/ia.c src/engine/buscador.c src/engine/adso.c src/engine/monjes.c src/engine/monjes_ia.c src/engine/logica.c src/engine/acciones.c src/engine/marcador.c src/engine/partida.c src/sound.c src/menu.c
 ASM_SOURCES = dmcp/startup_pgm.s
 OBJ_DIR    = $(BUILD_DIR)/obj
 CFLAGS     = -std=gnu11 $(CPUFLAGS) $(C_DEFS) -Idmcp -Isrc -Wall -fdata-sections \
@@ -77,7 +77,7 @@ S = $(BUILD_DIR)/sim
 sim:
 	mkdir -p $(S)
 	gcc -std=gnu11 -O2 -w '-D__packed=__attribute__((__packed__))' '-D__weak=__attribute__((weak))' -DABADIA47_SIM \
-	    -Itest/sim -Isrc -Isrc/engine -o $(S)/sim test/sim/absim.c src/main.c src/dsk.c src/frases.c src/cpc.c src/screen.c src/plat.c src/engine/pergamino.c src/engine/generador.c src/engine/motor.c src/engine/sprites.c src/engine/personaje.c src/engine/juego.c src/engine/musica.c src/engine/entidades.c src/engine/ia.c src/engine/buscador.c src/engine/adso.c src/engine/monjes.c src/engine/monjes_ia.c src/engine/logica.c src/engine/acciones.c src/engine/marcador.c src/sound.c
+	    -Itest/sim -Isrc -Isrc/engine -o $(S)/sim test/sim/absim.c src/main.c src/dsk.c src/frases.c src/cpc.c src/screen.c src/plat.c src/engine/pergamino.c src/engine/generador.c src/engine/motor.c src/engine/sprites.c src/engine/personaje.c src/engine/juego.c src/engine/musica.c src/engine/entidades.c src/engine/ia.c src/engine/buscador.c src/engine/adso.c src/engine/monjes.c src/engine/monjes_ia.c src/engine/logica.c src/engine/acciones.c src/engine/marcador.c src/engine/partida.c src/sound.c src/menu.c
 
 # the screens: no disk, and (with DSK=) the disk check and two phrases
 shots: sim
