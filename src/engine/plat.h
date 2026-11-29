@@ -16,7 +16,7 @@ void plat_input_update(void);
 int  plat_held(int in);
 int  plat_pressed(int in);
 void plat_zoom(void);                /* the next view: room x1.5, whole picture x1.2, 1:1 */
-/* sound: the engine's effects and tunes (step 4) */
+/* sound: the game's effects and tunes (engine/musica.h: SFX_*, TUNE_*) */
 void plat_sound(int effect);
 void plat_music(int tune);           /* -1: silence */
 

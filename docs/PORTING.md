@@ -18,6 +18,8 @@ from the player's files by address).
 | `engine/sprites.c` | Sprite, MezcladorSprites | sprites mixed with tiles by depth | sim |
 | `engine/personaje.c` | Personaje, Guillermo | walking, slopes, turning | sim (F5 WALK) |
 | `engine/juego.c` | Juego (part) | mirrored graphics, the walk loop | sim |
+| `engine/musica.c` | the Amstrad's 0x0f96-0x1378 (disassembly) | the music and effects player, 300 Hz, 3 channels | PC (both tunes, 11 effects) |
+| `src/sound.c` | (new) | the 3 channels on the buzzer: arpeggio / melody / off | DM42n (to do) |
 
 ## To do, in this order (each step testable on the DM42n)
 
@@ -38,11 +40,16 @@ from the player's files by address).
    (the C++ version adapted in the first session is in git history; redo it in C on `frases.c`).
 7. **The full game loop**: Juego::run's frame order (Juego.cpp ~1745-1900): logic, characters, doors, objects,
    screen change, drawing; the start (title, manuscript), the end (the last manuscript, `manuscrito_final`).
-8. **Sound**: the music player from the disassembly, on the buzzer with arpeggio (C64FX tricks); the effects.
+8. **Sound**: done (musica.c, sound.c). Left: the game's calls (doors 0x0da6/0x0daa, objects 0x508c/0x5090,
+   bells 0x5f8f, mirror 0x3361, speech 0x3b73, the main loop's 0x41ab) as those parts are ported.
 9. **Save / load** to the calculator's disk; the setup menu (music mode, zoom).
 10. **Speed** on the DM42n: frame time 130 ms like Abbey; measure the mixer and the room build.
 
 ## Notes
+
+- The final manuscript: the game copies ABADIA8's 0x2b28-0x403f to 0x8000 (0x38a7): the final tune at 0x8000, the
+  text at 0x8330, the parchment's edges at 0x8ed8 (copied on to 0x788a). musica_tune(TUNE_FINAL) does the same,
+  which overwrites the tiles: the game is loaded again after it.
 
 - Static RAM is 8 KB: every table bigger than a few hundred bytes goes on the heap (`.bss` now 4.4 KB).
 - The flipped graphics are written into the game's memory at +0xc000 (as the Amstrad); juego.c's list must grow

@@ -21,6 +21,8 @@
 #include "engine/pergamino.h"
 #include "engine/generador.h"
 #include "engine/juego.h"
+#include "engine/musica.h"
+#include "sound.h"
 
 #define DIR      "/ABADIA47"
 #define DSK_PATH DIR "/ABADIA.DSK"
@@ -147,7 +149,11 @@ static void manuscript(void) {
   int was = screen_get_scale();
   if (was == SCALE_ROOM) screen_scale(SCALE_FULL);
   screen_invalidate();
+  musica_init(image + 0x4000);
+  musica_tune(TUNE_INTRO);                         /* 0x24d8: the first manuscript's music */
   pergamino_muestra(image + 0x4000, manuscrito_inicio(image + 0x4000));
+  musica_stop();
+  sound_silence();
   screen_scale(was);
   wait_for_key_release(-1);
   while (!key_empty()) key_pop();
@@ -203,6 +209,27 @@ static void walk(void) {
   while (!key_empty()) key_pop();
 }
 
+/* the final manuscript: the game puts the final tune, text and parchment in place (0x38a7), then shows it;
+   that overwrites part of the game's memory, so the game is loaded again afterwards */
+static void final_manuscript(void) {
+  if (cpc_init() || screen_init()) { strcpy(status, "no memory for the picture"); return; }
+  uint8_t *roms = image + 0x4000;
+  lcd_clear_buf();
+  lcd_refresh();
+  int was = screen_get_scale();
+  if (was == SCALE_ROOM) screen_scale(SCALE_FULL);
+  screen_invalidate();
+  musica_init(roms);
+  musica_tune(TUNE_FINAL);
+  pergamino_muestra(roms, manuscrito_final(roms));
+  musica_stop();
+  sound_silence();
+  screen_scale(was);
+  wait_for_key_release(-1);
+  while (!key_empty()) key_pop();
+  load_game();
+}
+
 static int pick_ok;
 static int pick_cb(const char *fpath, const char *fname, void *data) {
   (void)fname; (void)data;
@@ -232,7 +259,7 @@ static void draw(int ok) {
     text(4, 118, "to the folder ABADIA47 or the root.", 0);
     text(4, 147, "F1: pick a .dsk. The game is not included.", 0);
   }
-  const char *keys[] = { "FILE", ok ? "TITLE" : "", ok ? "MANUS" : "", ok ? "ROOMS" : "", ok ? "WALK" : "", "EXIT" };
+  const char *keys[] = { "FILE", ok ? "TITLE" : "", ok ? "MANUS" : "", ok ? "ROOMS" : "", ok ? "WALK" : "", ok ? "FINAL" : "" };
   lcd_draw_menu_keys(keys);
   lcd_refresh();
 }
@@ -248,7 +275,9 @@ void program_main(void) {
     if (ST(STAT_PGM_END) || ST(STAT_SUSPENDED)) break;
     int k = key_pop();
     if (k < 0) continue;
-    if (k == KEY_EXIT || k == KEY_F6) break;
+    if (k == KEY_EXIT) break;
+    if (ok && k == KEY_F6) final_manuscript();
+    if (k == KEY_1) { sound_mode(sound_get_mode() + 1); snprintf(status, sizeof status, "Sound: %s", sound_mode_name(sound_get_mode())); }
     if (k == KEY_F1) {
       pick_ok = ok;
       file_selection_screen("Pick abadia.dsk", DIR, ".dsk", pick_cb, 0, 0, NULL);

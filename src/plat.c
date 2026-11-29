@@ -16,6 +16,8 @@
 #include "cpc.h"
 #include "screen.h"
 #include "engine/plat.h"
+#include "engine/musica.h"
+#include "sound.h"
 
 static uint8_t held[IN_N], prev[IN_N];
 
@@ -51,15 +53,21 @@ int plat_sleep(int ms) {
   uint32_t end = sys_current_ms() + (uint32_t)ms;
   for (;;) {                                  /* the keys are read by plat_input_update only (once a frame) */
     if (ST(STAT_PGM_END) || ST(STAT_SUSPENDED)) return 1;
-    int32_t left = (int32_t)(end - sys_current_ms());
+    uint32_t now = sys_current_ms();
+    sound_update(now);                         /* the music's 300 Hz ticks, the buzzer */
+    int32_t left = (int32_t)(end - now);
     if (left <= 0) return 0;
-    sys_delay(left > 10 ? 10 : (uint32_t)left);
+    sys_delay(left > 4 ? 4 : (uint32_t)left);
     reset_auto_off();
   }
 }
 
-void plat_sound(int effect) { (void)effect; }
-void plat_music(int tune) { (void)tune; }
+void plat_sound(int effect) { musica_sfx(effect); }
+
+void plat_music(int tune) {
+  if (tune < 0) { musica_stop(); sound_silence(); }
+  else musica_tune(tune);
+}
 
 void plat_zoom(void) {
   screen_scale((screen_get_scale() + 1) % SCALE_CNT);

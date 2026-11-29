@@ -13,6 +13,7 @@
 #include "motor.h"
 #include "personaje.h"
 #include "juego.h"
+#include "musica.h"
 
 uint8_t *abadia_roms;
 
@@ -54,6 +55,7 @@ int juego_init(uint8_t *roms) {
   if (!spr) spr = calloc(MAX_SPRITES, sizeof *spr);
   if (!spr || sprites_init() || motor_init(roms)) return -1;
   graficos_flipeados();
+  musica_init(roms);
   memset(spr, 0, MAX_SPRITES * sizeof *spr);
   motor.numSprites = 1;
   motor.sprites[0] = &spr[0];
@@ -78,10 +80,13 @@ int juego_paseo(void) {
   cambio_pantalla(1);
   for (;;) {
     plat_input_update();
-    if (plat_held(IN_QUIT)) return 1;
+    if (plat_held(IN_QUIT)) { plat_music(-1); return 1; }
     if (plat_pressed(IN_ZOOM)) plat_zoom();
     cambio_pantalla(0);
+    int x = guillermo.e.posX, y = guillermo.e.posY, a = guillermo.contadorAnimacion;
     guillermo_run(&guillermo);
+    if (x != guillermo.e.posX || y != guillermo.e.posY || a != guillermo.contadorAnimacion)
+      plat_sound(SFX_PASOS);                         /* 0x261b: Guillermo moving */
     motor_dibuja_pantalla();
     motor_dibuja_sprites();
     if (plat_sleep(JUEGO_FRAME_MS)) return 1;
